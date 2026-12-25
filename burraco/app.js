@@ -1,8 +1,10 @@
 'use strict';
 {
+// le varianti grafiche (es. /bl/) definiscono window.TEMA prima di caricare questo file
+const TEMA = { piede: () => '', azioni: {}, nome: 'Burraco tra amici', salva: 'burraco-', colori: ['#e5118f', '#2b7de0', '#f08a00', '#7a3fd0'], ...window.TEMA };
 const B = Burraco, $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('burraco-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('burraco-' + k, JSON.stringify(v)); } catch {} } };
+const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(TEMA.salva + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(TEMA.salva + k, JSON.stringify(v)); } catch {} } };
 const rid = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => ABC[x % ABC.length]).join('');
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let me = LS.get('io', null);
@@ -180,7 +182,7 @@ function exit(tell) {
 const linkOf = () => location.origin + location.pathname + '#' + code;
 async function share() {
   const text = `Giochiamo a burraco? Entra nella stanza ${code}:`;
-  try { if (navigator.share) { await navigator.share({ title: 'Burraco tra amici', text, url: linkOf() }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { if (navigator.share) { await navigator.share({ title: TEMA.nome, text, url: linkOf() }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   copy();
 }
 async function copy() { try { await navigator.clipboard.writeText(linkOf()); toast('Link copiato'); } catch { toast(linkOf()); } }
@@ -221,10 +223,11 @@ const A = {
   toLobby() { edit(n => { n.phase = 'lobby'; n.host = me.id; delete n.starter; n.players = n.players.map(p => p && { ...p, auto: false }); }); },
   see() { hideResult = !hideResult; draw(); },
   menu() { modal = 'menu'; drawModal(); }, chat() { modal = 'chat'; drawModal(); }, rules() { modal = 'rules'; drawModal(); }, close() { modal = ''; drawModal(); },
-  say(i) { modal = ''; drawModal(); const d = { id: me.id, i: +i, n: rid(5) }; bubble(d); send('e', d); },
+  say(i) { modal = ''; drawModal(); const d = { id: me.id, m: PHR[+i], n: rid(5) }; bubble(d); send('e', d); },
   write() { const e = $('chatIn'), m = e.value.trim().slice(0, 120); if (!m) return e.focus(); e.value = ''; const d = { id: me.id, m, n: rid(5) }; bubble(d); send('e', d); },
   sub() { edit(n => n.players[n.turn].auto = true); },
   back() { edit(n => n.players[seat()].auto = false); },
+  ...TEMA.azioni,
   iam(x) { if (!readName()) return; edit(n => { const p = n.players[+x]; if (n.host === p.id) n.host = me.id; n.players[+x] = { id: me.id, name: me.name, coins: p.coins }; }); }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { const [a, x] = b.dataset.a.split(':'); A[a](x); } });
@@ -238,10 +241,10 @@ function card(c, cls = '', act = '') {
   const s = B.suit(c), j = B.isJ(c), T = act ? 'button' : 'div';
   return `<${T} class="c ${j ? 'j' : s === 1 || s === 2 ? 'r' : ''} ${cls}" ${act ? `data-a="${act}" aria-pressed="${sel.has(c)}"` : ''} aria-label="${nameC(c)}">${j ? sv(4, 'k') : `<b>${RK[B.rank(c)]}</b>${sv(s, 's')}`}${sv(s, 'p')}</${T}>`;
 }
-const COL = ['#e5118f', '#2b7de0', '#f08a00', '#7a3fd0'];
+const COL = TEMA.colori;
 const av = (p, i) => `<span class="av" style="background:${COL[i % 4]}">${esc((p.name || '?')[0].toUpperCase())}</span>`;
 const seg = (a, opts, cur, dis) => `<div class="seg">${opts.map(([v, t]) => `<button data-a="${a}:${v}" class="${v === cur ? 'on' : ''}" ${dis ? 'disabled' : ''}>${t}</button>`).join('')}</div>`;
-const hero = () => `<div class="hero">${[39, 13, 0, 26, 52].map((c, i) => { const k = [12, 12, 0, 6, 52][i], x = k === 52 ? 52 : [3, 1, 0, 2][i] * 13 + k; return card(x).replace('class="c', `style="transform:rotate(${(i - 2) * 15}deg)" class="c`); }).join('')}<div class="rib"><h1>Burraco</h1></div></div>`;
+const hero = () => TEMA.testata ? TEMA.testata() : `<div class="hero">${[39, 13, 0, 26, 52].map((c, i) => { const k = [12, 12, 0, 6, 52][i], x = k === 52 ? 52 : [3, 1, 0, 2][i] * 13 + k; return card(x).replace('class="c', `style="transform:rotate(${(i - 2) * 15}deg)" class="c`); }).join('')}<div class="rib"><h1>Burraco</h1></div></div>`;
 const nameBox = () => `<label>Il tuo nome<input id="nameIn" maxlength="14" autocomplete="off" value="${esc(me.name)}" placeholder="Come ti chiami?"></label>`;
 
 let lastMenu = '';
@@ -252,7 +255,7 @@ function drawMenu() {
       <button class="btn mag wide" data-a="create">Crea una stanza</button>
       <div class="row"><input id="codeIn" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Codice" aria-label="Codice stanza"><button class="btn" data-a="join">Entra</button></div><p class="note" id="toast" role="status"></p></div>
       <div class="box"><p class="note">Prova da solo contro il computer</p><div class="row"><button class="btn blue" data-a="solo:2">In 2</button><button class="btn blue" data-a="solo:4">In 4 a coppie</button></div></div>
-      <p class="note">Le monete sono finte: servono solo a tenere il conto tra voi.</p>`;
+      <p class="note">Le monete sono finte: servono solo a tenere il conto tra voi.</p>${TEMA.piede()}`;
   } else if (!S) {
     h = hero() + `<div class="gold"><p class="note">Stanza</p><div class="big">${code}</div>${me.name ? `<p class="note">${Date.now() - waited > 9000 && online() ? 'Non trovo questa stanza. Controlla il codice o chiedi a chi l’ha creata di riaprire il link.' : 'Cerco la stanza…'}</p>` : nameBox() + '<button class="btn mag wide" data-a="come">Entra</button>'}<button class="btn blue wide" data-a="leave">Torna all’inizio</button></div>`;
   } else {
@@ -268,7 +271,7 @@ function drawMenu() {
       <div class="f">Tempo per turno${seg('time', [[0, 'Senza'], [30, '30 s'], [60, '60 s'], [90, '90 s']], o.time || 0, !H)}</div>
       <div class="f">Puntata a testa${seg('stake', [[0, 'Niente'], [50, '50'], [100, '100'], [250, '250']], o.stake, !H)}</div></div>
       ${i < 0 ? '' : H ? `<button class="btn wide" data-a="start" ${full ? '' : 'disabled'}>${full ? 'Inizia la partita' : 'Mancano giocatori'}</button>` : '<p class="note">Appena siete tutti, chi ha creato la stanza dà il via.</p>'}
-      <button class="btn blue wide" data-a="leave">Esci dalla stanza</button>`;
+      ${TEMA.piede()}<button class="btn blue wide" data-a="leave">Esci dalla stanza</button>`;
   }
   if (h === lastMenu) return;
   const old = $('nameIn')?.value, oc = $('codeIn')?.value;
@@ -347,14 +350,14 @@ function drawTable() {
     box.scrollLeft = sc;
   };
   zone('theirs', 1 - t, N === 2 ? esc(S.players[1 - i].name) : 'Loro'); zone('mine', t, N === 2 ? 'Tu' : 'Noi');
-  document.title = my ? 'Tocca a te! Burraco' : 'Burraco tra amici';
+  document.title = my ? 'Tocca a te! Burraco' : TEMA.nome;
 }
-const PHR = ['Bella mossa!', 'Che fortuna…', 'Eh vabbè', 'Muoviti!', 'Un attimo', 'Mi serviva quella!', 'Buon Natale!', 'Bella partita'];
+const PHR = TEMA.frasi || ['Bella mossa!', 'Che fortuna…', 'Eh vabbè', 'Muoviti!', 'Un attimo', 'Mi serviva quella!', 'Buon Natale!', 'Bella partita'];
 function drawModal() {
   let h = '';
   if (S && S.phase !== 'lobby' && seat() < 0) {
     h = `<div class="gold"><h2>Partita in corso</h2>${nameBox()}<p class="note">Se eri già al tavolo da un altro browser, riprendi il tuo posto:</p>${S.players.map((p, k) => p.bot ? '' : `<button class="btn blue" data-a="iam:${k}">Sono ${esc(p.name)}</button>`).join('')}<button class="btn wide" data-a="leave">Torna all’inizio</button></div>`;
-  } else if (modal === 'menu') h = `<div class="gold"><h2>Menu</h2>${solo ? '' : `<p class="note" id="toast" role="status">Stanza ${code}</p><button class="btn blue" data-a="copy">Copia link della stanza</button>`}<button class="btn blue" data-a="rules">Regole e punti</button><button class="btn mag" data-a="leave">Esci dalla partita</button><button class="btn" data-a="close">Torna al tavolo</button></div>`;
+  } else if (modal === 'menu') h = `<div class="gold"><h2>Menu</h2>${solo ? '' : `<p class="note" id="toast" role="status">Stanza ${code}</p><button class="btn blue" data-a="copy">Copia link della stanza</button>`}<button class="btn blue" data-a="rules">Regole e punti</button>${TEMA.piede()}<button class="btn mag" data-a="leave">Esci dalla partita</button><button class="btn" data-a="close">Torna al tavolo</button></div>`;
   else if (modal === 'chat') h = `<div class="gold"><h2>Chat</h2>${chatLog.length ? `<div class="log">${chatLog.map(x => `<p><b>${esc(x.who)}</b> ${esc(x.m)}</p>`).join('')}</div>` : ''}<div class="row"><input id="chatIn" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Scrivi…" aria-label="Messaggio"><button class="btn mag" style="flex:none" data-a="write">Invia</button></div><div class="seats">${PHR.map((p, k) => `<button class="btn blue" style="font-size:16px;padding:0 6px" data-a="say:${k}">${p}</button>`).join('')}</div><button class="btn" data-a="close">Chiudi</button></div>`;
   else if (modal.startsWith('look:') && S?.melds) {
     const m = S.melds.flat().find(x => x.id === +modal.slice(5));
@@ -399,7 +402,7 @@ function fanfare(b, by) {
 function draw() {
   const tab = S && S.phase !== 'lobby' && seat() >= 0;
   $('table').hidden = !tab; $('menu').hidden = !!tab;
-  if (tab) drawTable(); else { drawMenu(); document.title = 'Burraco tra amici'; }
+  if (tab) drawTable(); else { drawMenu(); document.title = TEMA.nome; }
   drawModal(); netState(); tick0();
 }
 // aggiorna solo la barra, senza far scattare il tempo mentre si disegna

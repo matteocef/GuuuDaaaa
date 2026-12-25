@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it" class="s2"><head><meta charset="utf-8">
+<title>Burraco Lovers</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="description" content="Il burraco è un gioco da millennial. Versione di prova: per entrare serve il codice.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://matteocef.github.io/GuuuDaaaa/bl/">
+<meta property="og:title" content="Burraco Lovers">
+<meta property="og:description" content="Il burraco è un gioco da millennial. Versione di prova: per entrare serve il codice.">
+<meta property="og:image" content="https://matteocef.github.io/GuuuDaaaa/bl/anteprima.jpg">
+<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1d3c6d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icona.png"><link rel="apple-touch-icon" href="icona.png">
+<link rel="stylesheet" href="../burraco/style.css?v=5">
+<style id="porta">
+@font-face{font-family:Manifesto;src:url(bowlby.woff2) format("woff2");font-display:swap}
+body{background:#1d3c6d;color:#142c54}
+#in{min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:20px;padding:24px;text-align:center}
+#in h1{font:400 clamp(44px,14vw,66px)/1 Manifesto,Nunito;color:#ff4f4f;text-transform:uppercase}
+#in img{width:min(52vw,210px);height:auto}
+#in form{width:min(86vw,340px);background:#fef3e4;border-radius:26px;padding:20px;display:grid;gap:12px}
+#in input{text-align:center;letter-spacing:.12em;box-shadow:inset 0 0 0 2px #1d3c6d}
+#in button{min-height:50px;border-radius:26px;background:#ff4f4f;color:#142c54;font-weight:900;font-size:18px}
+#in p{margin:0;font-size:14px}#in>p{color:#fef3e4}
+</style>
+</head><body>
+<div id="in" hidden><h1>Burraco<br>Lovers</h1><img src="logo.webp" width="640" height="640" alt="Il burraco è un gioco da millennial">
+<form><label for="cod">Codice di accesso</label><input id="cod" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button>Entra</button><p id="esito" role="status">Versione di prova, solo su invito</p></form><p>Proposta grafica, non ufficiale</p></div>
+<script>
+{
+// il gioco è cifrato in contenuto.json: la chiave si ricava dal codice, che qui non è scritto
+const $ = i => document.getElementById(i), un = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)), K = 'burraco-bl-accesso';
+const cassa = fetch('contenuto.json', { cache: 'no-cache' }).then(r => r.json());
+const testo = t => { const s = document.createElement('script'); s.textContent = t; document.body.append(s); };
+const file = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.body.append(s); });
+async function apri(raw) {
+  const c = await cassa, k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(c.iv) }, k, un(c.dati))));
+  try { localStorage.setItem(K, btoa(String.fromCharCode(...raw))); } catch {}
+  $('porta').remove(); const st = document.createElement('style'); st.textContent = d.css; document.head.append(st);
+  $('in').remove(); document.body.insertAdjacentHTML('beforeend', d.html);
+  testo(d.prima); testo(d.tema);
+  await file('../burraco/mqtt.min.js?v=1'); await file('../burraco/engine.js?v=2'); await file('../burraco/app.js?v=5');
+}
+$('in').querySelector('form').addEventListener('submit', async e => {
+  e.preventDefault(); const v = $('cod').value.trim().toUpperCase(); if (!v) return $('cod').focus();
+  $('esito').textContent = 'Controllo…';
+  let c; try { c = await cassa; } catch { $('esito').textContent = 'Non riesco a collegarmi: ricarica la pagina'; return; }
+  const b = await crypto.subtle.importKey('raw', new TextEncoder().encode(v), 'PBKDF2', false, ['deriveBits']);
+  const raw = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: un(c.sale), iterations: c.giri }, b, 256));
+  try { await apri(raw); } catch { if ($('esito')) { $('esito').textContent = 'Codice sbagliato, riprova'; $('cod').select(); } }
+});
+(async () => { let s = null; try { s = localStorage.getItem(K); } catch {}
+  if (s) try { return await apri(un(s)); } catch {}
+  if ($('in')) $('in').hidden = false; })();
+}
+</script>
+</body></html>
