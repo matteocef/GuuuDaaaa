@@ -15,8 +15,8 @@ const seat = () => S ? S.players.findIndex(p => p && p.id === me.id) : -1;
 const isHost = () => S && S.host === me.id;
 const auto = p => p && (p.bot || p.auto);
 
-// ---------- collegamento: due server MQTT pubblici in parallelo, dati cifrati con il codice stanza ----------
-const BROKERS = window.BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+// ---------- collegamento: tre server MQTT pubblici in parallelo (basta che ne funzioni uno, l'ultimo passa dalla porta 443), dati cifrati con il codice stanza ----------
+const BROKERS = window.BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
 let net = [], key = null, base = '';
 const online = () => solo || net.some(c => c.connected);
 const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
@@ -137,7 +137,7 @@ function enter(c, st) {
   history.replaceState(null, '', '#' + c);
   const o = LS.get('stanza', null);
   if (st) commit(st); else if (o && o.code === c && o.S) take(o.S);
-  connect(); draw();
+  connect(); draw(); scrollTo(0, 0); $('menu').scrollTop = 0;
 }
 function exit(tell) {
   if (tell && !solo) { if (S && S.phase === 'play' && seat() >= 0) edit(n => n.players[seat()].auto = true); hello(true); }
