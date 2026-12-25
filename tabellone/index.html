@@ -81,6 +81,9 @@ textarea{resize:vertical;text-transform:uppercase}
 </style>
 <section id="setup">
 <p>Questo schermo è solo per chi conduce: gli altri guardano il tabellone. Tocca o trascina sulle caselle per annerirle o accenderle, oppure scrivi la frase e lo schema si fa da solo.</p>
+<style>#cam{display:grid;gap:8px}#cam .main{min-height:56px;font-size:19px}#camMsg{font-weight:700}#camMsg:empty{display:none}</style>
+<div id="cam"><button id="shoot" class="main">Fotografa la carta</button><button id="pick">Scegli una foto dalla galleria</button><p id="camMsg" role="status"></p>
+<input id="camIn" type="file" accept="image/*" capture="environment" hidden><input id="galIn" type="file" accept="image/*" hidden></div>
 <div><label for="phrase">Frase segreta (facoltativa)</label><textarea id="phrase" rows="3" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><p class="hint">Vai a capo per decidere tu le righe, come sulla carta.</p></div>
 <div class="row mv" role="group" aria-label="Sposta lo schema"><button data-m="0,-1" aria-label="Sposta a sinistra">←</button><button data-m="0,1" aria-label="Sposta a destra">→</button><button data-m="-1,0" aria-label="Sposta in su">↑</button><button data-m="1,0" aria-label="Sposta in giù">↓</button></div>
 <div class="row"><button id="allOff">Tutte nere</button><button id="allOn">Tutte bianche</button></div>
@@ -106,7 +109,7 @@ main{padding-top:4px}.playing header{position:absolute;right:10px;top:4px;min-he
 </style>
 <section id="play" hidden>
 <div id="keys" role="group" aria-label="Lettere"></div>
-<div class="row time"><select id="secs" aria-label="Durata del tempo"><option value="3">3 secondi</option><option value="5">5 secondi</option><option value="10">10 secondi</option><option value="15">15 secondi</option><option value="30">30 secondi</option></select><button id="clock">Avvia il tempo</button></div>
+<div class="row time"><select id="secs" aria-label="Durata del tempo"><option value="10">10 secondi</option><option value="15">15 secondi</option></select><button id="clock">Avvia il tempo</button></div>
 <style>.time{margin-bottom:8px}.time select{font:700 16px/1.1 Montserrat,system-ui,sans-serif;color:#1d0616;background:#fff;border:0;border-radius:10px;min-height:44px;padding:8px 12px}.time button{min-width:170px}</style>
 <div class="row"><button id="walk" class="main">Fai passare la valletta</button><button id="ghost"></button><button id="sol">Mostra soluzione</button><button id="edit">Modifica</button><button id="fresh">Nuova frase</button></div>
 </section>
@@ -2493,6 +2496,97 @@ const base=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const isL=s=>/^[A-Z]$/.test(base(s||''));
 // ogni casella: on = usata, s = lettera segreta, r = lettera visibile
 const blank=on=>POS.map(()=>({on,s:'',r:''}));
+// ---- lettura della carta dalla foto: trova le caselle, ricostruisce la griglia, confronta le lettere ----
+const Card=(()=>{
+  const N=20,M=24;let T=null;
+  // ritaglia e normalizza una lettera: maschera -> N×M più proporzioni
+  function norm(m,w,x0,y0,x1,y1){const o=new Float32Array(N*M),bw=x1-x0+1,bh=y1-y0+1;
+    for(let j=0;j<M;j++)for(let i=0;i<N;i++){let s=0;for(let b=0;b<3;b++)for(let a=0;a<3;a++)
+      s+=m[Math.min(y1,y0+Math.floor((j+(b+.5)/3)*bh/M))*w+Math.min(x1,x0+Math.floor((i+(a+.5)/3)*bw/N))];o[j*N+i]=s/9}
+    return{o,q:bw/bh}}
+  async function templates(){if(T)return T;
+    try{await document.fonts.load('800 80px Montserrat','A');await document.fonts.load('700 80px Montserrat','A')}catch{}
+    const out=[],c=document.createElement('canvas');c.width=c.height=140;const g=c.getContext('2d',{willReadFrequently:true});
+    for(const f of['800 80px Montserrat','700 80px Montserrat','bold 80px Arial','M'])for(const l of f==='M'?'M':'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){
+      g.fillStyle='#fff';g.fillRect(0,0,140,140);g.fillStyle='#000';
+      if(f==='M'){g.beginPath();for(const[x,y]of[[0,0],[.28,0],[.5,.4],[.72,0],[1,0],[1,1],[.72,1],[.72,.5],[.53,.86],[.47,.86],[.28,.5],[.28,1],[0,1]])g.lineTo(25+x*70,30+y*60);g.fill()} // la M della carta
+      else{g.font=f+',sans-serif';g.fillText(l,25,105)}
+      const d=g.getImageData(0,0,140,140).data,m=new Uint8Array(19600);let a=140,b=140,e=0,h=0;
+      for(let i=0;i<19600;i++)if(d[i*4]<128){m[i]=1;const x=i%140,y=i/140|0;a=Math.min(a,x);e=Math.max(e,x);b=Math.min(b,y);h=Math.max(h,y)}
+      out.push({l,...norm(m,140,a,b,e,h)})}
+    return T=out}
+  function classify(z){let best=null,sec=1e9;
+    for(const t of T){let s=0;for(let i=0;i<N*M;i++){const k=t.o[i]-z.o[i];s+=k*k}s=s/(N*M)+.35*Math.log(t.q/z.q)**2;
+      if(!best||s<best.s){if(best&&best.l!==t.l)sec=best.s;best={l:t.l,s}}else if(t.l!==best.l&&s<sec)sec=s}
+    return{l:best.l,s:best.s,ok:best.s<.12&&sec-best.s>.012}}
+  function comps(m,w,h){const id=new Int32Array(w*h),st=new Int32Array(w*h),L=[];
+    for(let p=0;p<w*h;p++)if(m[p]&&!id[p]){let n=0,x0=w,x1=0,y0=h,y1=0,k=0;const q=L.length+1;st[k++]=p;id[p]=q;
+      while(k){const c=st[--k],x=c%w,y=c/w|0;n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+        if(x&&m[c-1]&&!id[c-1]){id[c-1]=q;st[k++]=c-1}if(x<w-1&&m[c+1]&&!id[c+1]){id[c+1]=q;st[k++]=c+1}
+        if(y&&m[c-w]&&!id[c-w]){id[c-w]=q;st[k++]=c-w}if(y<h-1&&m[c+w]&&!id[c+w]){id[c+w]=q;st[k++]=c+w}}
+      L.push({n,x0,x1,y0,y1,q})}
+    return{id,L}}
+  const med=a=>a.sort((x,y)=>x-y)[a.length>>1];
+  function lattice(R,w,h,win,k){
+    const I=new Float64Array((w+1)*(h+1)),m=new Uint8Array(w*h);
+    for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=R[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+s}}
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=Math.max(0,x-win),b=Math.min(w,x+win),c=Math.max(0,y-win),d=Math.min(h,y+win);
+      m[y*w+x]=R[y*w+x]*(b-a)*(d-c)>k*(I[d*(w+1)+b]-I[c*(w+1)+b]-I[d*(w+1)+a]+I[c*(w+1)+a])&&R[y*w+x]>45?1:0}
+    const C=comps(m,w,h).L.map(c=>({...c,w:c.x1-c.x0+1,h:c.y1-c.y0+1,x:(c.x0+c.x1)/2,y:(c.y0+c.y1)/2}))
+      .filter(c=>c.w>=w/70&&c.w<w/10&&c.w/c.h>.55&&c.w/c.h<1.15&&c.n>.42*c.w*c.h);
+    if(C.length<20)return null;
+    // dimensione più comune
+    let G=[];for(const c of C){const g=C.filter(d=>Math.abs(d.w/c.w-1)<.17&&Math.abs(d.h/c.h-1)<.17);if(g.length>G.length)G=g}
+    if(G.length<20)return null;
+    const tw=med(G.map(c=>c.w)),th=med(G.map(c=>c.h)),near=(c,dx,dy)=>G.find(d=>Math.hypot((d.x-c.x-dx)/tw,(d.y-c.y-dy)/th)<.3);
+    // vettori medi verso destra e verso il basso
+    const A=[],B=[];for(const c of G)for(const d of G){const x=(d.x-c.x)/tw,y=(d.y-c.y)/th;if(x>.8&&x<1.4&&Math.abs(y)<.35)A.push([d.x-c.x,d.y-c.y]);if(y>.8&&y<1.4&&Math.abs(x)<.35)B.push([d.x-c.x,d.y-c.y])}
+    if(A.length<10||B.length<8)return null;
+    const a=[med(A.map(v=>v[0])),med(A.map(v=>v[1]))],b=[med(B.map(v=>v[0])),med(B.map(v=>v[1]))];
+    let best=null;const used=new Set();
+    for(const s of G)if(!used.has(s)){const P=new Map([[s,[0,0]]]),q=[s];used.add(s);
+      while(q.length){const c=q.pop(),[u,v]=P.get(c);for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const d=near(c,a[0]*i+b[0]*j,a[1]*i+b[1]*j);if(d&&!used.has(d)){used.add(d);P.set(d,[u+i,v+j]);q.push(d)}}}
+      if(!best||P.size>best.size)best=P}
+    let hit=null;
+    for(let ou=-14;ou<=14;ou++)for(let ov=-4;ov<=4;ov++){let n=0,bad=0;for(const[u,v]of best.values())at(v+ov,u+ou)>=0?n++:bad++;if(!hit||n-bad*2>hit.s)hit={s:n-bad*2,ou,ov}}
+    if(hit.s<30)return null;
+    const pts=[];for(const[c,[u,v]]of best)if(at(v+hit.ov,u+hit.ou)>=0)pts.push([u+hit.ou,v+hit.ov,c.x,c.y]);
+    // x,y come funzione di 1,u,v,uv (minimi quadrati): regge inclinazione e lieve prospettiva
+    const fit=z=>{const S=[0,1,2,3].map(()=>[0,0,0,0,0]);for(const p of pts){const f=[1,p[0],p[1],p[0]*p[1]];for(let i=0;i<4;i++){for(let j=0;j<4;j++)S[i][j]+=f[i]*f[j];S[i][4]+=f[i]*p[z]}}
+      for(let i=0;i<4;i++){let p=i;for(let j=i;j<4;j++)if(Math.abs(S[j][i])>Math.abs(S[p][i]))p=j;[S[i],S[p]]=[S[p],S[i]];for(let j=0;j<4;j++)if(j!==i){const k=S[j][i]/S[i][i];for(let c=i;c<5;c++)S[j][c]-=k*S[i][c]}}
+      return S.map((r,i)=>r[4]/r[i])};
+    return{s:hit.s,X:fit(2),Y:fit(3),tw,th,a,b}}
+  async function read(cv){
+    await templates();const w=cv.width,h=cv.height,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,R=new Uint8Array(w*h);
+    for(let i=0;i<w*h;i++)R[i]=d[i*4];
+    let g=null;
+    for(const f of[30,18,50])for(const k of[.9,1,.8]){const t=lattice(R,w,h,Math.round(w/f),k);if(t&&(!g||t.s>g.s))g=t;if(g?.s>=50)break}
+    if(!g)return null;
+    const map=(u,v)=>[g.X[0]+g.X[1]*u+g.X[2]*v+g.X[3]*u*v,g.Y[0]+g.Y[1]*u+g.Y[2]*v+g.Y[3]*u*v];
+    const W=48,H=58,fw=.79,fh=.84; // interno della casella
+    const px=(x,y,c)=>{x=Math.max(0,Math.min(w-2,x));y=Math.max(0,Math.min(h-2,y));const i=x|0,j=y|0,a=x-i,b=y-j,o=(j*w+i)*4+c;return(d[o]*(1-a)+d[o+4]*a)*(1-b)+(d[o+w*4]*(1-a)+d[o+w*4+4]*a)*b};
+    let unsure=0,on=0;
+    const out=POS.map(([r,c])=>{
+      const gr=[];const pt=(i,j)=>map(c+((i+.5)/W-.5)*fw,r+((j+.5)/H-.5)*fh);
+      for(const[i,j]of[[3,3],[24,2],[44,3],[24,46],[44,52],[34,53]]){const p=pt(i,j);gr.push(px(...p,1)/Math.max(30,px(...p,0)))}
+      if(med(gr)<.62)return{on:false,s:'',r:''};
+      on++;const v=new Float32Array(W*H);for(let j=0;j<H;j++)for(let i=0;i<W;i++)v[j*W+i]=px(...pt(i,j),1);
+      const o=[...v].sort((x,y)=>x-y),th=(o[W*H*.03|0]+o[W*H*.8|0])/2;
+      const m=new Uint8Array(W*H);for(let j=0;j<46;j++)for(let i=0;i<W;i++)m[j*W+i]=v[j*W+i]<th?1:0;
+      const K=comps(m,W,H),L=K.L.filter(c=>c.n>14&&c.y1-c.y0>2&&!((c.x1<5||c.x0>W-6)||c.y1<2||c.y0>38));
+      const big=L.slice().sort((x,y)=>y.n-x.n)[0];
+      if(!big||o[W*H*.03|0]>o[W*H*.8|0]*.7){unsure++;return{on:true,s:'',r:''}}
+      if(big.y1-big.y0<17){return{on:true,s:big.y0>24?'.':"'",r:''}}
+      const mm=new Uint8Array(W*H);for(let i=0;i<W*H;i++)mm[i]=K.id[i]===big.q?1:0;
+      const z=classify(norm(mm,W,big.x0,big.y0,big.x1,big.y1));
+      if(z.l==='O'||z.l==='Q'){const bw=big.x1-big.x0,yb=Math.round(big.y0+bw*.91);let n=0,t=0; // la codina distingue la Q
+        for(let y=yb+2;y<yb+7&&y<H;y++)for(let x=Math.round(big.x0+bw*.5);x<big.x0+bw*.9;x++){t++;if(v[y*W+x]<th)n++}z.l=n/t>.28?'Q':'O'}
+      if(!z.ok)unsure++;
+      const acc=L.some(c=>c!==big&&c.y1<=big.y0+2&&c.x0>big.x0-4&&c.x1<big.x1+4);
+      return{on:true,s:acc&&'AEIOU'.includes(z.l)?'ÀÈÌÒÙ'['AEIOU'.indexOf(z.l)]:z.l,r:'',z:z.s}});
+    return on>1&&on<47?{cells:out,unsure,tiles:g.s}:null}
+  return{read};
+})();
 let S={phase:'setup',cells:blank(false),used:{},phrase:'NASCE LA MODA DEI PANINARI',hint:''},hist=[],sel='',freshIdx=[];
 
 function arrange(text){
@@ -2674,6 +2768,23 @@ for(const x of['pointerup','pointercancel'])addEventListener(x,()=>paint=null);
 $('board').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
   if(S.phase==='play')playTap(i);else if(e.detail===0&&!e.pointerType){push();paint=!S.cells[i].on;put(i);paint=null}});
 $('phrase').oninput=()=>{S.phrase=$('phrase').value;const c=arrange(S.phrase);if(c){S.cells=c;say('')}else say('Non ci sta: righe da 12, 14, 14 e 12 caselle');draw()};
+async function readPhoto(e){
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  const m=$('camMsg');m.textContent='Leggo la carta…';$('shoot').disabled=$('pick').disabled=true;
+  const url=URL.createObjectURL(file);
+  try{
+    const i=new Image();i.src=url;await i.decode();await new Promise(q=>setTimeout(q,30));
+    const k=Math.min(1,1500/Math.max(i.naturalWidth,i.naturalHeight)),w=Math.round(i.naturalWidth*k),h=Math.round(i.naturalHeight*k);let res=null;
+    for(const t of[0,1,3]){const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});[c.width,c.height]=t?[h,w]:[w,h];
+      g.translate(c.width/2,c.height/2);g.rotate(t*Math.PI/2);g.drawImage(i,-w/2,-h/2,w,h);res=await Card.read(c);if(res)break}
+    if(!res){m.textContent='Non trovo le caselle: rifai la foto più da vicino, con tutta la griglia dentro e senza riflessi';return}
+    push();S.cells=res.cells.map(c=>({on:c.on,s:c.on?c.s||'?':'',r:''}));
+    S.phrase=[0,1,2,3].map(v=>S.cells.map((c,j)=>POS[j][0]===v?(c.on?c.s:' '):'').join('').trim().replace(/\s+/g,' ')).filter(Boolean).join('\n');
+    $('phrase').value=S.phrase;say('');draw();
+    m.textContent=res.unsure?'Letta, ma con qualche dubbio: confronta la frase con la carta e correggila qui sotto':'Letta! Dai un’occhiata alla frase prima di mandarla';
+  }catch{m.textContent='Questa foto non si apre: provane un’altra'}
+  finally{URL.revokeObjectURL(url);$('shoot').disabled=$('pick').disabled=false}}
+$('shoot').onclick=()=>$('camIn').click();$('pick').onclick=()=>$('galIn').click();$('camIn').onchange=$('galIn').onchange=readPhoto;
 $('hintIn').oninput=()=>{S.hint=$('hintIn').value;store()};
 $('ghost').onclick=()=>{S.ghost=S.ghost===false;draw()};let phT,phEnd=0;
 const phStop=()=>{clearInterval(phT);phEnd=0;$('clock').textContent='Avvia il tempo'};
@@ -2693,14 +2804,14 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const[dr,dc]=b.d
   push();S.cells=n;say('');draw()});
 const all=on=>{push();S.cells=blank(on);S.phrase=$('phrase').value='';say('');draw()};
 $('allOff').onclick=()=>all(false);$('allOn').onclick=()=>all(true);
-$('go').onclick=()=>{if(!S.cells.some(c=>c.on)){say('Accendi almeno una casella');$('board').scrollIntoView({block:'center'});return}
+$('go').onclick=()=>{$('camMsg').textContent='';if(!S.cells.some(c=>c.on)){say('Accendi almeno una casella');$('board').scrollIntoView({block:'center'});return}
   document.activeElement?.blur();S.phase='play';fx=null;S.round=Date.now();tvMsg='';S.used={};sel='';hist=[];
   S.cells.forEach(c=>c.r=c.s&&!isL(c.s)?c.s:'');say(auto()?'':'Scegli una lettera, poi tocca le sue caselle');draw();scrollTo(0,0)};
 
 let then=null;
 const ask=(t,f)=>{$('askT').textContent=t;then=f;$('ask').showModal()};
 $('no').onclick=()=>$('ask').close();$('yes').onclick=()=>{$('ask').close();then?.()};
-const toSetup=()=>{phStop();S.phase='setup';tvMsg='';sel='';hist=[];S.used={};S.cells.forEach(c=>c.r='');say('');draw();scrollTo(0,0)};
+const toSetup=()=>{$('camMsg').textContent='';phStop();S.phase='setup';tvMsg='';sel='';hist=[];S.used={};S.cells.forEach(c=>c.r='');say('');draw();scrollTo(0,0)};
 $('sol').onclick=()=>ask('Mostrare a tutti la frase intera?',()=>{push();tvMsg='';S.cells.forEach((c,i)=>{if(c.on&&!c.r&&c.s){c.r=c.s;freshIdx.push(i)}});say('');draw()});
 $('edit').onclick=()=>ask('Tornare alla preparazione? Le lettere scoperte si ricoprono.',toSetup);
 $('fresh').onclick=()=>ask('Chiudere questa frase e prepararne una nuova?',()=>{S.cells=blank(false);S.phrase=S.hint=$('phrase').value=$('hintIn').value='';toSetup()});
@@ -2708,6 +2819,6 @@ $('undo').onclick=()=>{const h=hist.pop();if(h){tvMsg='';fx=null;Object.assign(S
 
 const boot=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(o?.cells?.length===52)S=o;else S.cells=arrange(S.phrase);
-  $('phrase').value=S.phrase;$('hintIn').value=S.hint;$('secs').value=S.secs||5;draw();booting=false;join();wake()};
+  $('phrase').value=S.phrase;$('hintIn').value=S.hint;$('secs').value=S.secs===15?15:10;draw();booting=false;join();wake()};
 boot();
 }</script></body></html>
