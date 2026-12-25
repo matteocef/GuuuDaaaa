@@ -101,6 +101,11 @@ input{height:50px;border-radius:12px;border:0;background:#fff;color:#1b2350;padd
 #pile .c+.c{margin-left:var(--ov)}
 #pile em{font-style:normal;font-size:14px;opacity:.8;margin:auto}
 #pile small{position:absolute;right:6px;bottom:4px;background:#141845;border-radius:9px;padding:1px 7px;font-size:13px}
+#clock{flex:none;display:flex;align-items:center;gap:8px;padding:5px 10px 0}
+#clock div{flex:1;height:9px;border-radius:5px;background:#0b3a10;overflow:hidden}
+#clock i{display:block;height:100%;border-radius:5px;background:linear-gradient(#ffe27a,#ffb400);transform-origin:0 50%;transition:transform .25s linear}
+#clock b{font:400 18px/1 "Lilita One",Nunito;min-width:24px;text-align:right;color:var(--gold)}
+#clock.low i{background:linear-gradient(#ff6b8e,#d3123f)}#clock.low b{color:#fff;animation:pu .5s infinite alternate}
 #msg{flex:none;min-height:30px;padding:5px 10px 3px;font-size:15px;text-align:center;line-height:1.2;text-shadow:0 1px 2px #0007}
 #msg.err{color:#fff;background:#b3123f}
 #bar{flex:none;display:flex;gap:7px;padding:3px 8px 6px;align-items:center}
@@ -145,6 +150,7 @@ input{height:50px;border-radius:12px;border:0;background:#fff;color:#1b2350;padd
  <div class="zone" id="theirs"><div class="zh"></div><div class="ms"></div></div>
  <div id="mid"><button class="c back" id="stock" data-a="stock" aria-label="Pesca dal mazzo"></button><button id="pile" data-a="pile" aria-label="Scarti"></button></div>
  <div class="zone" id="mine"><div class="zh"></div><div class="ms"></div></div>
+ <div id="clock" hidden><div><i></i></div><b></b></div>
  <div id="msg" role="status"></div>
  <div id="bar"></div>
  <div id="hand"></div>
@@ -153,6 +159,6 @@ input{height:50px;border-radius:12px;border:0;background:#fff;color:#1b2350;padd
 <div id="modal"></div>
 <div id="off" hidden>Collegamento in corso…</div>
 <script src="mqtt.min.js?v=1"></script>
-<script src="engine.js?v=1"></script>
-<script src="app.js?v=2"></script>
+<script src="engine.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body></html>

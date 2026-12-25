@@ -68,12 +68,44 @@ function receive(d) {
   if (newer(d, S)) take(d);
   else if (newer(S, d)) { clearTimeout(receive.t); receive.t = setTimeout(() => S && send('s', S, true), 300 + Math.random() * 900); }
 }
+// ---------- tempo ----------
+let turnKey = '', turnAt = 0, grace = 0, buzzed = '';
+const keyOf = s => s.phase === 'play' ? [s.match, s.handNo, s.tn].join(':') : '';
+function clockStart(n) {
+  const k = keyOf(n); if (k === turnKey) return;
+  turnKey = k; turnAt = Date.now();
+  const o = LS.get('tempo', null); // ricaricare la pagina non regala tempo
+  if (k && o && o.k === k && o.at <= turnAt) turnAt = o.at; else LS.set('tempo', { k, at: turnAt });
+}
+const timed = () => S && S.phase === 'play' && S.opts.time > 0 && !auto(S.players[S.turn]) && seat() >= 0;
+function tick() {
+  const on = timed(), c = $('clock'); c.hidden = !on; if (!on) return;
+  const T = S.opts.time * 1000, i = seat(), mine = S.turn === i, l = T - (Date.now() - turnAt), s = Math.max(0, Math.ceil(l / 1000));
+  c.firstElementChild.firstElementChild.style.transform = `scaleX(${Math.min(1, Math.max(0, l / T))})`;
+  c.lastElementChild.textContent = s; c.className = s <= 10 ? 'low' : '';
+  if (mine && s <= 10 && s > 0 && buzzed !== turnKey) { buzzed = turnKey; if (navigator.vibrate) navigator.vibrate([80, 60, 80]); }
+  if (!online() || document.hidden || Date.now() < grace) return;
+  // scarta il telefono di chi è in ritardo; se è spento ci pensano gli altri, uno dopo l'altro
+  const hum = S.players.map((p, k) => k === S.turn || auto(p) ? -1 : k).filter(k => k >= 0);
+  if (l > (mine ? 0 : -4000 - hum.indexOf(i) * 3000)) return;
+  const pickd = mine && sel.size === 1 ? [...sel][0] : null;
+  if (mine) sel.clear();
+  commit(B.timeout(S, S.turn, pickd));
+}
+setInterval(tick, 250);
+let hidAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hidAt = Date.now(); return; }
+  if (solo && hidAt) turnAt += Date.now() - hidAt; // da soli il tempo si ferma quando esci
+  grace = solo ? 0 : Date.now() + 3000;
+});
+
 function commit(n) {
   n.v = (S ? S.v : 0) + 1; n.w = me.id;
   take(n); send('s', n, true);
 }
 function take(n) {
-  const old = S; S = n; seenAt = Date.now();
+  const old = S; S = n; seenAt = Date.now(); clockStart(n);
   if (!solo) LS.set('stanza', { code, S, at: Date.now() });
   if (n.phase !== 'handEnd' && n.phase !== 'matchEnd') hideResult = false;
   const i = seat();
@@ -126,7 +158,7 @@ function move(m) {
 }
 const BOTS = ['Pina', 'Gino', 'Carla'];
 const addBot = (n, i) => { n.players[i] = { id: 'bot' + i + rid(4), name: BOTS.find(b => !n.players.some(p => p && p.name === b)), coins: B.REFILL, bot: true }; };
-const lobby = N => ({ v: 0, phase: 'lobby', host: me.id, opts: { target: 1005, stake: 100 }, players: [{ id: me.id, name: me.name, coins: me.coins }, ...Array(N - 1).fill(null)] });
+const lobby = N => ({ v: 0, phase: 'lobby', host: me.id, opts: { target: 1005, stake: 100, time: 60 }, players: [{ id: me.id, name: me.name, coins: me.coins }, ...Array(N - 1).fill(null)] });
 function readName() {
   const e = $('nameIn'); if (e) me.name = e.value.trim().slice(0, 14);
   if (!me.name) { if (e) { e.focus(); e.placeholder = 'Prima scrivi il tuo nome'; } return false; }
@@ -160,9 +192,9 @@ const A = {
   create() { if (readName()) enter(rid(6), lobby(2)); },
   join() { const c = $('codeIn').value.trim().toUpperCase(); if (!readName()) return; if (!/^[A-HJKMNP-Z2-9]{6}$/.test(c)) { $('codeIn').focus(); return toast('Il codice ha 6 caratteri'); } enter(c); },
   come() { if (readName()) { hello(); draw(); } },
-  solo(n) { if (!readName()) return; solo = true; code = ''; S = null; const st = lobby(+n); st.opts = { target: 505, stake: 50 }; for (let i = 1; i < +n; i++) addBot(st, i); commit(B.newMatch(st)); },
+  solo(n) { if (!readName()) return; solo = true; code = ''; S = null; const st = lobby(+n); st.opts = { target: 505, stake: 50, time: 60 }; for (let i = 1; i < +n; i++) addBot(st, i); commit(B.newMatch(st)); },
   n(x) { const N = +x; if (N === S.players.length) return; edit(n => { if (N === 4) n.players.push(null, null); else { const p = n.players.filter(Boolean).filter(p => !p.bot).sort((a, b) => (b.id === n.host) - (a.id === n.host)).slice(0, 2); n.players = [p[0] || null, p[1] || null]; } }); },
-  target(x) { edit(n => n.opts.target = +x); }, stake(x) { edit(n => n.opts.stake = +x); },
+  target(x) { edit(n => n.opts.target = +x); }, stake(x) { edit(n => n.opts.stake = +x); }, time(x) { edit(n => n.opts.time = +x); },
   seat(x) {
     const i = +x; if (!isHost()) return;
     if (pick === null) { if (S.players[i]) { pick = i; draw(); } else edit(n => addBot(n, i)); return; }
@@ -231,6 +263,7 @@ function drawMenu() {
       <div class="box"><div class="seats">${tm(0)}${tm(1)}</div>
       ${pick !== null && S.players[pick] ? `<p class="note">Tocca un altro posto per scambiarli${S.players[pick].id !== me.id ? ', oppure' : ''}</p>${S.players[pick].id !== me.id ? `<button class="btn blue wide" data-a="kick">Togli ${esc(S.players[pick].name)}</button>` : ''}` : H && N === 4 ? '<p class="note">Tocca due posti per cambiare le coppie.</p>' : ''}</div>
       <div class="box"><div class="f">Giocatori${seg('n', [[2, '2'], [4, '4 a coppie']], N, !H)}</div><div class="f">Si arriva a${seg('target', [[0, '1 mano'], [505, '505'], [1005, '1005'], [2005, '2005']], o.target, !H)}</div>
+      <div class="f">Tempo per turno${seg('time', [[0, 'Senza'], [30, '30 s'], [60, '60 s'], [90, '90 s']], o.time || 0, !H)}</div>
       <div class="f">Puntata a testa${seg('stake', [[0, 'Niente'], [50, '50'], [100, '100'], [250, '250']], o.stake, !H)}</div></div>
       ${i < 0 ? '' : H ? `<button class="btn wide" data-a="start" ${full ? '' : 'disabled'}>${full ? 'Inizia la partita' : 'Mancano giocatori'}</button>` : '<p class="note">Appena siete tutti, chi ha creato la stanza dà il via.</p>'}
       <button class="btn blue wide" data-a="leave">Esci dalla stanza</button>`;
@@ -248,8 +281,10 @@ function describe(i) {
   if (l && l.by !== undefined && l.by !== i) {
     const n = p[l.by].name;
     a = l.t === 'stock' ? `${n} pesca dal mazzo.` : l.t === 'pile' ? `${n} prende gli scarti (${l.got.length}).` : l.t === 'meld' ? `${n} cala ${l.n === 1 ? 'una carta' : l.n + ' carte'}.` : `${n} scarta ${nameC(l.card)}.`;
+    if (l.late) a = `Tempo scaduto per ${n}: scarta ${nameC(l.card)}.`;
     if (l.poz) a = `${n} va al pozzetto!`;
-  } else if (l && l.poz) a = 'Hai preso il pozzetto!';
+  } else if (l && l.late) a = `Tempo scaduto: hai scartato ${nameC(l.card)}.`;
+  else if (l && l.poz) a = 'Hai preso il pozzetto!';
   if (S.phase !== 'play') return 'Mano finita';
   if (p[i].auto) return 'Il computer sta giocando al posto tuo';
   return a + ' ' + (my ? S.drawn ? sel.size ? 'Cala, attacca a un gioco o scarta.' : 'Tocca le carte da calare o quella da scartare.' : 'Tocca a te: pesca o prendi gli scarti.' : `Tocca a ${p[t].name}.`);
@@ -283,7 +318,7 @@ function drawTable() {
   $('pile').innerHTML = P.length ? P.map(c => card(c)).join('') + (P.length > 1 ? `<small>${P.length}</small>` : '') : '<em>Nessuno scarto</em>';
   $('msg').textContent = describe(i); $('msg').className = err ? 'err' : '';
   // comandi
-  const slow = S.phase === 'play' && !solo && S.turn !== i && !auto(S.players[S.turn]) && Date.now() - seenAt > 60000;
+  const slow = S.phase === 'play' && !solo && !S.opts.time && S.turn !== i && !auto(S.players[S.turn]) && Date.now() - seenAt > 60000;
   $('bar').innerHTML = S.players[i].auto ? '<button class="btn mag" data-a="back">Torno a giocare io</button>'
     : S.phase !== 'play' ? '<button class="btn mag" data-a="see">Mostra i punti</button>'
     : `<button class="icon" data-a="sort" aria-label="Ordina per ${sort === 'seme' ? 'numero' : 'seme'}" style="width:62px;font-size:13px">${sort === 'seme' ? 'Per<br>numero' : 'Per<br>seme'}</button>` + (slow ? `<button class="btn blue" data-a="sub" style="font-size:16px">Fai giocare il computer per ${esc(S.players[S.turn].name)}</button>`
@@ -306,7 +341,7 @@ function drawModal() {
     h = `<div class="gold"><h2>Partita in corso</h2>${nameBox()}<p class="note">Se eri già al tavolo da un altro browser, riprendi il tuo posto:</p>${S.players.map((p, k) => p.bot ? '' : `<button class="btn blue" data-a="iam:${k}">Sono ${esc(p.name)}</button>`).join('')}<button class="btn wide" data-a="leave">Torna all’inizio</button></div>`;
   } else if (modal === 'menu') h = `<div class="gold"><h2>Menu</h2>${solo ? '' : `<p class="note" id="toast" role="status">Stanza ${code}</p><button class="btn blue" data-a="copy">Copia link della stanza</button>`}<button class="btn blue" data-a="rules">Regole e punti</button><button class="btn mag" data-a="leave">Esci dalla partita</button><button class="btn" data-a="close">Torna al tavolo</button></div>`;
   else if (modal === 'chat') h = `<div class="gold"><h2>Chat</h2>${chatLog.length ? `<div class="log">${chatLog.map(x => `<p><b>${esc(x.who)}</b> ${esc(x.m)}</p>`).join('')}</div>` : ''}<div class="row"><input id="chatIn" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Scrivi…" aria-label="Messaggio"><button class="btn mag" style="flex:none" data-a="write">Invia</button></div><div class="seats">${PHR.map((p, k) => `<button class="btn blue" style="font-size:16px;padding:0 6px" data-a="say:${k}">${p}</button>`).join('')}</div><button class="btn" data-a="close">Chiudi</button></div>`;
-  else if (modal === 'rules') h = `<div class="gold"><h2>Regole</h2><div class="rules"><p>Al tuo turno peschi una carta dal mazzo oppure prendi tutti gli scarti, cali quello che vuoi e scarti una carta.</p><p><b>Giochi:</b> almeno 3 carte uguali, oppure in scala dello stesso seme. Una sola matta (jolly o pinella, cioè il 2) per gioco. Il 2 nel suo posto naturale non conta come matta.</p><p><b>Attaccare:</b> scegli le carte e tocca il gioco che si illumina. Se metti la carta vera al posto della matta, la matta si sposta da sola in fondo alla scala.</p><p><b>Pozzetto:</b> lo prende il primo della coppia che finisce le carte. Se le finisci calando, continui subito a giocare.</p><p><b>Chiudere:</b> servono pozzetto preso, almeno un burraco e uno scarto finale che non sia una matta. La mano finisce anche quando nel mazzo restano 2 carte.</p><p><b>Burraco (7 o più carte):</b> pulito 200, semipulito 150 (con matta ma 7 carte vere di fila), sporco 100.</p><p><b>Carte:</b> jolly 30, pinella 20, asso 15, dal K all’8 10, dal 7 al 3 5.</p><p><b>Altro:</b> chiusura +100, pozzetto non preso −100, le carte rimaste in mano si sottraggono.</p></div><button class="btn" data-a="close">Ho capito</button></div>`;
+  else if (modal === 'rules') h = `<div class="gold"><h2>Regole</h2><div class="rules"><p>Al tuo turno peschi una carta dal mazzo oppure prendi tutti gli scarti, cali quello che vuoi e scarti una carta.</p><p><b>Giochi:</b> almeno 3 carte uguali, oppure in scala dello stesso seme. Una sola matta (jolly o pinella, cioè il 2) per gioco. Il 2 nel suo posto naturale non conta come matta.</p><p><b>Attaccare:</b> scegli le carte e tocca il gioco che si illumina. Se metti la carta vera al posto della matta, la matta si sposta da sola in fondo alla scala.</p><p><b>Pozzetto:</b> lo prende il primo della coppia che finisce le carte. Se le finisci calando, continui subito a giocare.</p><p><b>Chiudere:</b> servono pozzetto preso, almeno un burraco e uno scarto finale che non sia una matta. La mano finisce anche quando nel mazzo restano 2 carte.</p><p><b>Tempo:</b> se scade, il gioco pesca e scarta per te (la carta scelta, se ne hai toccata una). Se scade due volte di fila gioca il computer finché non tocchi “Torno a giocare io”.</p><p><b>Burraco (7 o più carte):</b> pulito 200, semipulito 150 (con matta ma 7 carte vere di fila), sporco 100.</p><p><b>Carte:</b> jolly 30, pinella 20, asso 15, dal K all’8 10, dal 7 al 3 5.</p><p><b>Altro:</b> chiusura +100, pozzetto non preso −100, le carte rimaste in mano si sottraggono.</p></div><button class="btn" data-a="close">Ho capito</button></div>`;
   else if (S && (S.phase === 'handEnd' || S.phase === 'matchEnd') && !hideResult) {
     const t = B.team(seat()), r = S.result.teams, a = r[t], b = r[1 - t], end = S.phase === 'matchEnd', win = S.winner === t, bl = x => x.b.map((n, k) => n ? `${n} ${['pulit', 'semipulit', 'sporc'][k]}${n > 1 ? 'i' : 'o'}` : '').filter(Boolean).join(', ');
     const row = (n, x, y, c = '') => `<tr class="${c}"><td>${n}</td><td>${x}</td><td>${y}</td></tr>`, P = S.players;
@@ -345,8 +380,10 @@ function draw() {
   const tab = S && S.phase !== 'lobby' && seat() >= 0;
   $('table').hidden = !tab; $('menu').hidden = !!tab;
   if (tab) drawTable(); else { drawMenu(); document.title = 'Burraco tra amici'; }
-  drawModal(); netState();
+  drawModal(); netState(); tick0();
 }
+// aggiorna solo la barra, senza far scattare il tempo mentre si disegna
+function tick0() { $('clock').hidden = !timed(); }
 addEventListener('resize', () => draw());
 document.fonts?.ready.then(() => draw());
 setInterval(() => { if (!code) return; netState(); if (!S || (S.phase === 'play' && Date.now() - seenAt > 60000)) draw(); }, 3000);

@@ -87,7 +87,7 @@ function deal(st, rnd = crypt) {
   st.starter = st.starter === undefined ? Math.floor(rnd() * n) : (st.starter + 1) % n;
   st.turn = st.starter;
   st.drawn = false; st.only = null; st.mid = 1; st.result = null;
-  st.phase = 'play';
+  st.phase = 'play'; st.tn = (st.tn || 0) + 1;
   st.last = { t: 'deal' };
   return st;
 }
@@ -175,7 +175,7 @@ function apply(st0, i, m) {
     if (after && !before) st.last.burraco = after;
     if (!st.hands[i].length) {
       if (st.pozTaken[t]) throw Error('Tieni almeno una carta da scartare per chiudere');
-      takePozzetto(st, i); st.only = null; st.last.poz = true;
+      takePozzetto(st, i); st.only = null; st.last.poz = true; st.tn = (st.tn || 0) + 1;
     } else if (!canDiscardSome(st, i)) {
       throw Error(hasBurraco(st, t) ? 'Così non potresti più scartare' : 'Senza burraco devi tenere almeno due carte');
     }
@@ -188,13 +188,13 @@ function apply(st0, i, m) {
     st.hands[i] = h.filter(c => c !== m.card);
     st.pile.push(m.card);
     st.last = { t: 'discard', by: i, card: m.card };
-    st.drawn = false; st.only = null;
+    st.drawn = false; st.only = null; st.players[i].miss = 0;
     if (!st.hands[i].length) {
       if (st.pozTaken[t]) { st.last.close = true; finish(st, i); return st; }
       takePozzetto(st, i); st.last.poz = true;
     }
     if (st.stock.length <= 2) { finish(st, null); return st; }
-    st.turn = (i + 1) % st.players.length;
+    st.turn = (i + 1) % st.players.length; st.tn = (st.tn || 0) + 1;
     return st;
   }
   throw Error('Mossa sconosciuta');
@@ -262,5 +262,17 @@ function bot(st, i) {
   return { t: 'discard', card: d[0] };
 }
 
-G.Burraco = { face, isJ, suit, rank, isWild, value, sum, arrange, burraco, team, hasBurraco, deal, newMatch, apply, legal, bot, whyNotDiscard, REFILL };
+// tempo scaduto: pesca se serve e scarta. Alla seconda volta di fila il posto passa al computer
+function timeout(st, i, card) {
+  const miss = (st.players[i].miss || 0) + 1;
+  if (!st.drawn) st = apply(st, i, { t: 'stock' });
+  const ok = st.hands[i].filter(c => !whyNotDiscard(st, i, c)).sort((a, b) => keep(st, i, a) - keep(st, i, b));
+  st = apply(st, i, { t: 'discard', card: ok.includes(card) ? card : ok[0] });
+  st.last.late = true;
+  st.players[i].miss = miss;
+  if (miss >= 2) { st.players[i].auto = true; st.players[i].miss = 0; }
+  return st;
+}
+
+G.Burraco = { timeout, face, isJ, suit, rank, isWild, value, sum, arrange, burraco, team, hasBurraco, deal, newMatch, apply, legal, bot, whyNotDiscard, REFILL };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
