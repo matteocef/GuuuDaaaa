@@ -212,7 +212,8 @@ const A = {
   },
   discard() { if (sel.size === 1) move({ t: 'discard', card: [...sel][0] }); },
   meld() { move({ t: 'meld', cards: [...sel] }); },
-  to(id) { if (sel.size && S.turn === seat()) move({ t: 'meld', cards: [...sel], to: +id }); },
+  to(id) { if (sel.size && S.turn === seat() && S.phase === 'play') move({ t: 'meld', cards: [...sel], to: +id }); else A.look(id); },
+  look(id) { modal = 'look:' + id; drawModal(); },
   card(x) { const c = +x; sel.has(c) ? sel.delete(c) : sel.add(c); err = ''; draw(); },
   sort() { sort = sort === 'seme' ? 'numero' : 'seme'; LS.set('ordine', sort); draw(); },
   next() { commit(B.deal(S)); },
@@ -230,6 +231,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
 
 // ---------- disegno ----------
 const RK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], SN = ['picche', 'cuori', 'quadri', 'fiori', ''];
+const BN = { 200: 'pulito', 150: 'semipulito', 100: 'sporco' };
 const nameC = c => B.isJ(c) ? 'Jolly' : `${RK[B.rank(c)]} di ${SN[B.suit(c)]}`;
 const sv = (s, k) => `<svg class="${k}" viewBox="0 0 32 32" aria-hidden="true"><use href="#s${s}"/></svg>`;
 function card(c, cls = '', act = '') {
@@ -297,19 +299,6 @@ function drawTable() {
     [...Array(N - 1)].map((_, k) => { const j = (i + k + 1) % N, p = S.players[j];
       return `<div class="pl ${S.turn === j && S.phase === 'play' ? 'on' : ''}" id="pl${j}">${N === 2 ? av(p, j) : ''}<span>${esc(p.name)}<small>${p.auto ? 'al computer' : N === 4 ? (B.team(j) === t ? 'con te' : 'contro') : ''}</small></span><div class="c back"><i>${S.hands[j].length}</i></div></div>`; }).join('') +
     (solo ? '' : `<button class="icon" data-a="chat" aria-label="Messaggi"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button>`);
-  const zone = (id, tt, lab) => {
-    const z = $(id), ms = S.melds[tt], box = z.lastElementChild, sc = box.scrollLeft;
-    z.firstElementChild.innerHTML = `<span>${lab}</span><b>${S.scores[tt]}</b><span class="pz">${S.pozTaken[tt] ? 'Pozzetto preso' : 'Pozzetto da prendere'}</span>`;
-    const W = box.clientWidth, H = box.clientHeight - 6, w = Math.max(33, Math.min(innerWidth > 700 ? 58 : 48, (W - 5 * ms.length) / Math.max(1, ms.length), H / 1.8));
-    box.innerHTML = ms.map(m => {
-      const n = m.cards.length, st = Math.max(7, Math.min(w * .44, (H - w * 1.42) / (n - 1))), b = B.burraco(m.cards);
-      const ok = my && tt === t && S.drawn && sel.size && B.arrange([...m.cards, ...sel]);
-      const cls = `m ${L.t === 'meld' && L.meld === m.id && B.team(L.by) === tt ? 'new' : ''} ${ok ? 'ok' : ''}`, T = tt === t ? 'button' : 'div';
-      return `<${T} class="${cls}" style="--w:${w}px;--st:${st}px;width:${w}px" ${tt === t ? `data-a="to:${m.id}"` : ''} aria-label="${m.cards.map(nameC).join(', ')}">${(B.arrange(m.cards).type === 'seq' ? [...m.cards].reverse() : m.cards).map(c => card(c)).join('')}${b ? `<span class="tag b${b}">${b}</span>` : ''}</${T}>`;
-    }).join('');
-    box.scrollLeft = sc;
-  };
-  zone('theirs', 1 - t, N === 2 ? esc(S.players[1 - i].name) : 'Loro'); zone('mine', t, N === 2 ? 'Tu' : 'Noi');
   const dr = my && !S.drawn;
   $('stock').innerHTML = `<i>${S.stock.length}</i>`; $('stock').className = 'c back' + (dr ? ' glow' : '');
   const pw = innerHeight <= 660 ? 41 : 49, PW = $('pile').clientWidth - 12, P = S.pile;
@@ -332,6 +321,32 @@ function drawTable() {
   let out = '';
   for (let r = 0; r < rows; r++) { const x = h.slice(r * q, r * q + q); out += `<div class="hr" style="--ov:${x.length > 1 ? Math.min(3, (W - cw) / (x.length - 1) - cw) : 0}px">${x.map(c => card(c, (sel.has(c) ? 'sel ' : '') + (got.has(c) ? 'got' : ''), 'card:' + c)).join('')}</div>`; }
   $('hand').innerHTML = out;
+  tick0(); // da qui in poi le altezze sono definitive
+  // lo spazio va a chi ha i giochi più lunghi
+  const need = tt => Math.max(110, ...S.melds[tt].map(m => Math.min(m.cards.length, 10) * 21 + (m.cards.length > 6 ? 22 : 34)));
+  const na = need(1 - t), nb = need(t) * 1.08, nr = Math.min(1.5, Math.max(.67, na / nb));
+  $('theirs').style.flexGrow = nr; $('mine').style.flexGrow = 1;
+  const zone = (id, tt, lab) => {
+    const z = $(id), ms = S.melds[tt], box = z.lastElementChild, sc = box.scrollLeft;
+    z.firstElementChild.innerHTML = `<span>${lab}</span><b>${S.scores[tt]}</b><span class="pz">${S.pozTaken[tt] ? 'Pozzetto preso' : 'Pozzetto da prendere'}</span>`;
+    const W = box.clientWidth - 2, H = box.clientHeight - 6, CAP = 24; // CAP: targhetta e cornice del burraco
+    // un burraco troppo lungo si divide in due colonne invece di schiacciarsi
+    const L2 = ms.map(m => { const n = m.cards.length, hh = H - (n > 6 ? CAP : 0); return { m, n, hh, cols: n > 6 && hh / n < 16.5 ? 2 : 1 }; });
+    const units = L2.reduce((s, x) => s + x.cols, 0), extra = L2.reduce((s, x) => s + (x.n > 6 ? 6 : 0), 0);
+    const w = Math.max(37, Math.min(innerWidth > 700 ? 58 : 48, (W - extra - 5 * (ms.length - 1)) / Math.max(1, units), H / 1.8)), ch = w * 1.42;
+    box.innerHTML = L2.map(({ m, n, hh, cols }) => {
+      const b = B.burraco(m.cards), o = B.arrange(m.cards).type === 'seq' ? [...m.cards].reverse() : m.cards;
+      const q = Math.ceil(n / cols), full = (hh - ch) / Math.max(1, q - 1);
+      // finché c'è posto l'ultima carta è intera, poi si accorcia lei e non le altre
+      const st = Math.min(w * .44, full >= 17 ? full : hh / q), last = Math.min(ch, hh - st * (q - 1));
+      const col = x => `<span class="col">${x.map((c, k) => card(c, k === x.length - 1 ? 'end' + (last < w ? ' cut' : '') : '')).join('')}</span>`;
+      const ok = my && tt === t && S.drawn && sel.size && B.arrange([...m.cards, ...sel]);
+      const cls = `m ${b ? 'bur b' + b : ''} ${L.t === 'meld' && L.meld === m.id && B.team(L.by) === tt ? 'new' : ''} ${ok ? 'ok' : ''}`;
+      return `<button class="${cls}" style="--w:${w}px;--st:${st}px;--last:${last}px" data-a="${tt === t ? 'to' : 'look'}:${m.id}" aria-label="${b ? 'Burraco ' + BN[b] + ': ' : ''}${m.cards.map(nameC).join(', ')}">${b ? `<span class="cap">${b}</span>` : ''}<span class="cols">${cols === 1 ? col(o) : col(o.slice(0, q)) + col(o.slice(q))}</span></button>`;
+    }).join('');
+    box.scrollLeft = sc;
+  };
+  zone('theirs', 1 - t, N === 2 ? esc(S.players[1 - i].name) : 'Loro'); zone('mine', t, N === 2 ? 'Tu' : 'Noi');
   document.title = my ? 'Tocca a te! Burraco' : 'Burraco tra amici';
 }
 const PHR = ['Bella mossa!', 'Che fortuna…', 'Eh vabbè', 'Muoviti!', 'Un attimo', 'Mi serviva quella!', 'Buon Natale!', 'Bella partita'];
@@ -341,7 +356,12 @@ function drawModal() {
     h = `<div class="gold"><h2>Partita in corso</h2>${nameBox()}<p class="note">Se eri già al tavolo da un altro browser, riprendi il tuo posto:</p>${S.players.map((p, k) => p.bot ? '' : `<button class="btn blue" data-a="iam:${k}">Sono ${esc(p.name)}</button>`).join('')}<button class="btn wide" data-a="leave">Torna all’inizio</button></div>`;
   } else if (modal === 'menu') h = `<div class="gold"><h2>Menu</h2>${solo ? '' : `<p class="note" id="toast" role="status">Stanza ${code}</p><button class="btn blue" data-a="copy">Copia link della stanza</button>`}<button class="btn blue" data-a="rules">Regole e punti</button><button class="btn mag" data-a="leave">Esci dalla partita</button><button class="btn" data-a="close">Torna al tavolo</button></div>`;
   else if (modal === 'chat') h = `<div class="gold"><h2>Chat</h2>${chatLog.length ? `<div class="log">${chatLog.map(x => `<p><b>${esc(x.who)}</b> ${esc(x.m)}</p>`).join('')}</div>` : ''}<div class="row"><input id="chatIn" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Scrivi…" aria-label="Messaggio"><button class="btn mag" style="flex:none" data-a="write">Invia</button></div><div class="seats">${PHR.map((p, k) => `<button class="btn blue" style="font-size:16px;padding:0 6px" data-a="say:${k}">${p}</button>`).join('')}</div><button class="btn" data-a="close">Chiudi</button></div>`;
-  else if (modal === 'rules') h = `<div class="gold"><h2>Regole</h2><div class="rules"><p>Al tuo turno peschi una carta dal mazzo oppure prendi tutti gli scarti, cali quello che vuoi e scarti una carta.</p><p><b>Giochi:</b> almeno 3 carte uguali, oppure in scala dello stesso seme. Una sola matta (jolly o pinella, cioè il 2) per gioco. Il 2 nel suo posto naturale non conta come matta.</p><p><b>Attaccare:</b> scegli le carte e tocca il gioco che si illumina. Se metti la carta vera al posto della matta, la matta si sposta da sola in fondo alla scala.</p><p><b>Pozzetto:</b> lo prende il primo della coppia che finisce le carte. Se le finisci calando, continui subito a giocare.</p><p><b>Chiudere:</b> servono pozzetto preso, almeno un burraco e uno scarto finale che non sia una matta. La mano finisce anche quando nel mazzo restano 2 carte.</p><p><b>Tempo:</b> se scade, il gioco pesca e scarta per te (la carta scelta, se ne hai toccata una). Se scade due volte di fila gioca il computer finché non tocchi “Torno a giocare io”.</p><p><b>Burraco (7 o più carte):</b> pulito 200, semipulito 150 (con matta ma 7 carte vere di fila), sporco 100.</p><p><b>Carte:</b> jolly 30, pinella 20, asso 15, dal K all’8 10, dal 7 al 3 5.</p><p><b>Altro:</b> chiusura +100, pozzetto non preso −100, le carte rimaste in mano si sottraggono.</p></div><button class="btn" data-a="close">Ho capito</button></div>`;
+  else if (modal.startsWith('look:') && S?.melds) {
+    const m = S.melds.flat().find(x => x.id === +modal.slice(5));
+    if (m) { const r = B.arrange(m.cards), b = B.burraco(m.cards), o = r.type === 'seq' ? [...m.cards].reverse() : m.cards, c0 = m.cards.find(c => !B.isWild(c));
+      h = `<div class="gold"><h2>${b ? 'Burraco ' + BN[b] : r.type === 'seq' ? 'Scala di ' + SN[B.suit(c0)] : 'Gioco di ' + RK[B.rank(c0)]}</h2><div class="look">${o.map(c => card(c)).join('')}</div><p class="note">${m.cards.length} carte, ${B.sum(m.cards)} punti${b ? ` + ${b} di burraco` : `. Ne ${7 - m.cards.length === 1 ? 'manca 1' : 'mancano ' + (7 - m.cards.length)} al burraco`}</p><button class="btn" data-a="close">Torna al tavolo</button></div>`; }
+  }
+  else if (modal === 'rules') h = `<div class="gold"><h2>Regole</h2><div class="rules"><p>Al tuo turno peschi una carta dal mazzo oppure prendi tutti gli scarti, cali quello che vuoi e scarti una carta.</p><p><b>Giochi:</b> almeno 3 carte uguali, oppure in scala dello stesso seme. Una sola matta (jolly o pinella, cioè il 2) per gioco. Il 2 nel suo posto naturale non conta come matta.</p><p><b>Attaccare:</b> scegli le carte e tocca il gioco che si illumina. Se metti la carta vera al posto della matta, la matta si sposta da sola in fondo alla scala.</p><p><b>Vedere meglio:</b> tocca un gioco sul tavolo, tuo o loro, per ingrandirlo.</p><p><b>Pozzetto:</b> lo prende il primo della coppia che finisce le carte. Se le finisci calando, continui subito a giocare.</p><p><b>Chiudere:</b> servono pozzetto preso, almeno un burraco e uno scarto finale che non sia una matta. La mano finisce anche quando nel mazzo restano 2 carte.</p><p><b>Tempo:</b> se scade, il gioco pesca e scarta per te (la carta scelta, se ne hai toccata una). Se scade due volte di fila gioca il computer finché non tocchi “Torno a giocare io”.</p><p><b>Burraco (7 o più carte):</b> pulito 200, semipulito 150 (con matta ma 7 carte vere di fila), sporco 100.</p><p><b>Carte:</b> jolly 30, pinella 20, asso 15, dal K all’8 10, dal 7 al 3 5.</p><p><b>Altro:</b> chiusura +100, pozzetto non preso −100, le carte rimaste in mano si sottraggono.</p></div><button class="btn" data-a="close">Ho capito</button></div>`;
   else if (S && (S.phase === 'handEnd' || S.phase === 'matchEnd') && !hideResult) {
     const t = B.team(seat()), r = S.result.teams, a = r[t], b = r[1 - t], end = S.phase === 'matchEnd', win = S.winner === t, bl = x => x.b.map((n, k) => n ? `${n} ${['pulit', 'semipulit', 'sporc'][k]}${n > 1 ? 'i' : 'o'}` : '').filter(Boolean).join(', ');
     const row = (n, x, y, c = '') => `<tr class="${c}"><td>${n}</td><td>${x}</td><td>${y}</td></tr>`, P = S.players;

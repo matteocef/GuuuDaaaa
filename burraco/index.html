@@ -86,13 +86,22 @@ input{height:50px;border-radius:12px;border:0;background:#fff;color:#1b2350;padd
 .zh .pz{margin-left:auto;font-size:13px;opacity:.95}
 .ms{flex:1;min-height:0;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;align-items:flex-start;padding:3px 1px 2px;scrollbar-width:none}
 .ms::-webkit-scrollbar{display:none}
-.m{flex:none;position:relative;background:none;padding:0;display:block;text-align:left;border-radius:7px}
-.m .c+.c{margin-top:calc(var(--st) - var(--w)*1.42)}
-.m .c:not(:last-child) b{font-size:min(calc(var(--w)*.42),calc(var(--st)*1.12));top:2px}.m .c:not(:last-child) .s{width:auto;height:calc(var(--st)*.72);top:2px}.m .c:not(:last-child) .k{width:auto;height:calc(var(--st)*.85);top:1px}.m .c:not(:last-child) .p{display:none}
+.m{flex:none;position:relative;background:none;padding:0;display:block;text-align:left;border-radius:8px}
+.cols{display:flex;gap:2px;align-items:flex-start}.col{display:block;width:var(--w)}
+.m .c{box-shadow:0 0 0 1px #0003,0 -1px 2px #0003}
+.m .c+.c{margin-top:-8px}
+.m .c{height:calc(var(--st) + 8px)}.m .c.end{height:var(--last)}
+.m .c b{font-size:min(calc(var(--w)*.44),calc(var(--st)*1.02));top:1px;left:7%}
+.m .c .s{width:auto;height:min(calc(var(--st)*.7),calc(var(--w)*.3));top:2px;right:7%}
+.m .c .k{width:auto;height:min(calc(var(--st)*.86),calc(var(--w)*.4));top:1px}
+.m .c:not(.end) .p,.m .c.cut .p{display:none}
+.bur{padding:0 3px 3px;background:var(--f);box-shadow:0 2px 5px #0007}
+.bur .c{border-radius:4px}.bur .c.end{border-radius:4px 4px 6px 6px}
+.cap{display:block;text-align:center;font:400 16px/21px "Lilita One",Nunito;height:21px}
+.b200{--f:linear-gradient(#ffe27a,#f0a500);color:#4a2c00}.b150{--f:linear-gradient(#fff,#aebaca);color:#26304a}.b100{--f:linear-gradient(#eda877,#a9571f);color:#fff}
+.look{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;--w:56px}
 .m.new .c{animation:nw 1.6s}@keyframes nw{0%,50%{background:#ffe88a}}
 .m.ok{outline:3px solid var(--gold);outline-offset:1px;animation:ok .8s infinite alternate}@keyframes ok{to{outline-color:#fff}}
-.tag{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font:400 12px/1 "Lilita One",Nunito;padding:3px 5px;border-radius:6px;background:linear-gradient(#ffe27a,#eea500);color:#4a2c00;box-shadow:0 1px 2px #0006;white-space:nowrap}
-.tag.b150{background:linear-gradient(#fff,#b9c2d0);color:#26304a}.tag.b100{background:linear-gradient(#f0b184,#b5632b);color:#fff}
 #mid{flex:none;display:flex;gap:10px;align-items:center;background:#0b4a14aa;padding:7px 8px;height:88px}
 #mid .c{--w:49px}
 #stock{padding:0}
@@ -160,5 +169,5 @@ input{height:50px;border-radius:12px;border:0;background:#fff;color:#1b2350;padd
 <div id="off" hidden>Collegamento in corso…</div>
 <script src="mqtt.min.js?v=1"></script>
 <script src="engine.js?v=2"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body></html>
