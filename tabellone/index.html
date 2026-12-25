@@ -62,7 +62,13 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;mi
 #tv .row,#foot{justify-content:center}#tv .row{opacity:.75}#tv .row:hover,#tv .row:focus-within{opacity:1}
 #foot{margin-top:10px}
 </style>
-<section id="tv" hidden><div class="row"><button id="showQr">Mostra il QR</button><button id="fs">Schermo intero</button><button id="toPhone">Comanda da qui</button></div></section>
+<section id="tv" hidden><style>
+#cd{position:relative;display:none;align-items:center;gap:2vw;width:min(96vw,1068px);margin:0 auto;height:clamp(60px,11vh,110px)}#cd.on{display:flex}.pairing #cd{display:none}
+#cdN{flex:0 0 auto;min-width:1.5em;font-size:clamp(52px,10vh,100px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#cdB{flex:1;height:clamp(18px,3.4vh,34px);border-radius:99px;background:var(--black);overflow:hidden}#cdB i{display:block;height:100%;background:var(--sun);border-radius:99px;transform-origin:0 50%}
+#cd.low #cdB i{background:#fff}#cd.low #cdN{animation:beat 1s infinite}#cd.out{justify-content:center}#cd.out #cdB{display:none}#cd.out #cdN{color:var(--sun);font-size:clamp(34px,8vh,80px);animation:shake .5s}
+@keyframes beat{0%{transform:scale(1.25)}40%{transform:none}}.tv:has(#cd.on) #msg{display:none}
+</style><div id="cd" role="timer"><span id="cdN"></span><div id="cdB"><i></i></div></div><div class="row"><button id="showQr">Mostra il QR</button><button id="fs">Schermo intero</button><button id="toPhone">Comanda da qui</button></div></section>
 
 <style>
 #setup{display:grid;gap:14px;max-width:680px;margin:8px auto 0}
@@ -100,6 +106,8 @@ main{padding-top:4px}.playing header{position:absolute;right:10px;top:4px;min-he
 </style>
 <section id="play" hidden>
 <div id="keys" role="group" aria-label="Lettere"></div>
+<div class="row time"><select id="secs" aria-label="Durata del tempo"><option value="3">3 secondi</option><option value="5">5 secondi</option><option value="10">10 secondi</option><option value="15">15 secondi</option><option value="30">30 secondi</option></select><button id="clock">Avvia il tempo</button></div>
+<style>.time{margin-bottom:8px}.time select{font:700 16px/1.1 Montserrat,system-ui,sans-serif;color:#1d0616;background:#fff;border:0;border-radius:10px;min-height:44px;padding:8px 12px}.time button{min-width:170px}</style>
 <div class="row"><button id="walk" class="main">Fai passare la valletta</button><button id="ghost"></button><button id="sol">Mostra soluzione</button><button id="edit">Modifica</button><button id="fresh">Nuova frase</button></div>
 </section>
 
@@ -2561,6 +2569,7 @@ function join(){
       if(t===topic('hi')){send('tv',1);if(pairing){pairing=false;drawTv()}return}
       if(!d||typeof d.board!=='string'||!(d.seq>seen))return;
       seen=d.seq;last=d;if(!p.retain||d.phase==='play')pairing=false;send('tv',1);
+      if(d.phase!=='play'||d.round!==cdRound)stopTime();cdRound=d.round;
       const nf=d.fx&&d.fx.id!==fxSeen;if(d.fx)fxSeen=d.fx.id;
       if(nf&&!p.retain&&playFx(d.fx)){clearTimeout(hold);hold=setTimeout(drawTv,d.fx.n?1700:0)}else drawTv()});
     return c});
@@ -2576,13 +2585,24 @@ function sparks(n){const C=['#ffd23c','#fff','#ff5db1','#6d0747'];for(let i=0;i<
   e.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) rotate(${Math.random()*900}deg) scale(.5)`,opacity:0}],{duration:900+Math.random()*700,delay:380,easing:'cubic-bezier(.1,.7,.3,1)',fill:'both'}).onfinish=()=>e.remove()}}
 // restituisce true se le lettere vanno scoperte dopo l'animazione
 function playFx(f){
+  if(f.k==='time'){runTime(f.s);return false}
+  if(f.k==='stop'){stopTime();return false}
   if(f.k==='walk'){walk();return false}
   if(f.k!=='letter'||!/^[A-Z]$/.test(f.l))return false;
-  const n=Number(f.n),box=$('call');clearTimeout(fxOff);
+  stopTime();const n=Number(f.n),box=$('call');clearTimeout(fxOff);
   $('callL').textContent=f.l;$('callN').textContent=n<0?'':n===0?'Non c’è!':n===1?'1 lettera':n+' lettere';
   box.className='';void box.offsetWidth;box.className=n===0?'go miss':'go';
   if(n!==0&&!calm())sparks(36);
   fxOff=setTimeout(()=>box.className='',2300);return true}
+// ---- tempo: il telefono dà il via, il computer conta da sé ----
+let cdT,cdRound;
+function stopTime(){clearInterval(cdT);$('cd').className=''}
+function runTime(sec){
+  sec=Math.min(60,Math.max(1,Number(sec)||5));stopTime();const end=performance.now()+sec*1000,bar=$('cdB').firstChild;
+  const tick=()=>{const l=Math.max(0,end-performance.now()),n=Math.ceil(l/1000);
+    if(!l){clearInterval(cdT);$('cd').className='on out';$('cdN').textContent='Tempo scaduto!';cdT=setTimeout(stopTime,3000);return}
+    $('cdN').textContent=n;bar.style.transform=`scaleX(${l/sec/1000})`;$('cd').className=n<=3?'on low':'on'};
+  tick();cdT=setInterval(tick,50)}
 function walk(){
   const g=$('girl');if(g.dataset.on)return;g.dataset.on=1;g.style.display='block';
   const h=g.getBoundingClientRect().height,w=h*.5,W=innerWidth;
@@ -2631,11 +2651,12 @@ function full(){return S.cells.every(c=>!c.on||c.r)}
 // gioco
 $('keys').onclick=e=>{const l=e.target.closest('button')?.dataset.l;if(!l)return;
   if(auto()){
+    if(!(l in S.used))phStop();
     if(l in S.used){say(`${l} già chiamata`);return}
     push();let n=0;
     S.cells.forEach((c,i)=>{if(c.on&&!c.r&&base(c.s)===l){c.r=c.s;freshIdx.push(i)}if(c.on&&base(c.s)===l)n++});
     S.used[l]=n;fx={id:Date.now(),k:'letter',l,n};tvMsg=full()?'Frase completa!':'';say(tvMsg||(n?`${l}: ${n} ${n===1?'lettera':'lettere'}`:`Nessuna ${l}`));
-  }else{sel=sel===l?'':l;if(sel&&!(l in S.used))fx={id:Date.now(),k:'letter',l,n:-1};say(sel?`Tocca le caselle dove va la ${l}`:'')}
+  }else{sel=sel===l?'':l;if(sel&&!(l in S.used))phStop(),fx={id:Date.now(),k:'letter',l,n:-1};say(sel?`Tocca le caselle dove va la ${l}`:'')}
   draw()};
 function playTap(i){const c=S.cells[i];if(!c.on)return;
   if(auto()){say('Tocca la lettera chiamata qui sotto');return}
@@ -2654,7 +2675,15 @@ $('board').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(S.phase==='play')playTap(i);else if(e.detail===0&&!e.pointerType){push();paint=!S.cells[i].on;put(i);paint=null}});
 $('phrase').oninput=()=>{S.phrase=$('phrase').value;const c=arrange(S.phrase);if(c){S.cells=c;say('')}else say('Non ci sta: righe da 12, 14, 14 e 12 caselle');draw()};
 $('hintIn').oninput=()=>{S.hint=$('hintIn').value;store()};
-$('ghost').onclick=()=>{S.ghost=S.ghost===false;draw()};$('walk').onclick=()=>{fx={id:Date.now(),k:'walk'};say('La valletta attraversa il tabellone');$('walk').disabled=true;setTimeout(()=>$('walk').disabled=false,7000);draw()};
+$('ghost').onclick=()=>{S.ghost=S.ghost===false;draw()};let phT,phEnd=0;
+const phStop=()=>{clearInterval(phT);phEnd=0;$('clock').textContent='Avvia il tempo'};
+$('secs').onchange=()=>{S.secs=+$('secs').value;store()};
+$('clock').onclick=()=>{
+  if(phEnd){phStop();fx={id:Date.now(),k:'stop'};draw();return}
+  const n=+$('secs').value;fx={id:Date.now(),k:'time',s:n};phEnd=Date.now()+n*1000;
+  const t=()=>{const l=Math.ceil((phEnd-Date.now())/1000);if(l<=0){phStop();say('Tempo scaduto!')}else $('clock').textContent=`Ferma il tempo: ${l}`};
+  t();phT=setInterval(t,200);say('');draw()};
+$('walk').onclick=()=>{fx={id:Date.now(),k:'walk'};say('La valletta attraversa il tabellone');$('walk').disabled=true;setTimeout(()=>$('walk').disabled=false,7000);draw()};
 $('toTv').onclick=()=>setRole('tv');$('toPhone').onclick=()=>setRole('phone');
 $('showQr').onclick=()=>{pairing=!pairing;drawTv()};
 $('pair').onsubmit=e=>{e.preventDefault();const c=$('codeIn').value.trim().toUpperCase();if(!okCode(c)){$('link').textContent='Il codice ha 6 caratteri, come sul computer';return}code=c;$('codeIn').blur();join()};
@@ -2671,7 +2700,7 @@ $('go').onclick=()=>{if(!S.cells.some(c=>c.on)){say('Accendi almeno una casella'
 let then=null;
 const ask=(t,f)=>{$('askT').textContent=t;then=f;$('ask').showModal()};
 $('no').onclick=()=>$('ask').close();$('yes').onclick=()=>{$('ask').close();then?.()};
-const toSetup=()=>{S.phase='setup';tvMsg='';sel='';hist=[];S.used={};S.cells.forEach(c=>c.r='');say('');draw();scrollTo(0,0)};
+const toSetup=()=>{phStop();S.phase='setup';tvMsg='';sel='';hist=[];S.used={};S.cells.forEach(c=>c.r='');say('');draw();scrollTo(0,0)};
 $('sol').onclick=()=>ask('Mostrare a tutti la frase intera?',()=>{push();tvMsg='';S.cells.forEach((c,i)=>{if(c.on&&!c.r&&c.s){c.r=c.s;freshIdx.push(i)}});say('');draw()});
 $('edit').onclick=()=>ask('Tornare alla preparazione? Le lettere scoperte si ricoprono.',toSetup);
 $('fresh').onclick=()=>ask('Chiudere questa frase e prepararne una nuova?',()=>{S.cells=blank(false);S.phrase=S.hint=$('phrase').value=$('hintIn').value='';toSetup()});
@@ -2679,6 +2708,6 @@ $('undo').onclick=()=>{const h=hist.pop();if(h){tvMsg='';fx=null;Object.assign(S
 
 const boot=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(o?.cells?.length===52)S=o;else S.cells=arrange(S.phrase);
-  $('phrase').value=S.phrase;$('hintIn').value=S.hint;draw();booting=false;join();wake()};
+  $('phrase').value=S.phrase;$('hintIn').value=S.hint;$('secs').value=S.secs||5;draw();booting=false;join();wake()};
 boot();
 }</script></body></html>
