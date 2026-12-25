@@ -81,6 +81,10 @@ textarea{resize:vertical;text-transform:uppercase}
 </style>
 <section id="setup">
 <p>Questo schermo è solo per chi conduce: gli altri guardano il tabellone. Tocca o trascina sulle caselle per annerirle o accenderle, oppure scrivi la frase e lo schema si fa da solo.</p>
+<style>#rnd{display:grid;gap:8px;background:var(--deep);border-radius:14px;padding:14px}#rnd select{width:100%;font:700 16px/1.1 Montserrat,system-ui,sans-serif;color:#1d0616;background:#fff;border:0;border-radius:10px;min-height:46px;padding:8px 12px}#rnd label{margin:0}#rnd .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#rnd .two button{background:var(--sun);color:#2a0a1e}#rnd .hint{margin:0}</style>
+<div id="rnd"><label for="cat">Senza carte: frase a sorpresa</label><select id="cat"></select>
+<div class="two"><button id="dice">Pesca una frase</button><button id="blind">Gioca al buio</button></div>
+<p class="hint">Al buio la frase parte subito e non la vede nessuno, nemmeno chi conduce.</p></div>
 <style>#cam{display:grid;gap:8px}#cam .main{min-height:56px;font-size:19px}#camMsg{font-weight:700}#camMsg:empty{display:none}</style>
 <div id="cam"><button id="shoot" class="main">Fotografa la carta</button><button id="pick">Scegli una foto dalla galleria</button><p id="camMsg" role="status"></p>
 <input id="camIn" type="file" accept="image/*" capture="environment" hidden><input id="galIn" type="file" accept="image/*" hidden></div>
@@ -2587,6 +2591,19 @@ const Card=(()=>{
     return on>1&&on<47?{cells:out,unsure,tiles:g.s}:null}
   return{read};
 })();
+// ---- raccolta di frasi: per aggiungerne, scrivile qui tra virgolette nella categoria giusta ----
+const FRASI={
+"Proverbi":["Chi dorme non piglia pesci", "Il lupo perde il pelo ma non il vizio", "Tanto va la gatta al lardo", "Can che abbaia non morde", "Chi va piano va sano e va lontano", "Una mela al giorno toglie il medico di torno", "Rosso di sera bel tempo si spera", "L'abito non fa il monaco", "Ride bene chi ride ultimo", "Chi trova un amico trova un tesoro", "Non è tutto oro quel che luccica", "Meglio tardi che mai", "L'unione fa la forza", "Le bugie hanno le gambe corte", "Il mattino ha l'oro in bocca", "Chi semina vento raccoglie tempesta", "A caval donato non si guarda in bocca", "Non c'è due senza tre", "Tutto è bene quel che finisce bene", "Chi fa da sé fa per tre", "Sbagliando si impara", "La notte porta consiglio", "Patti chiari amicizia lunga", "Ogni promessa è debito", "Moglie e buoi dei paesi tuoi", "Chi la dura la vince", "Occhio non vede cuore non duole", "Tra il dire e il fare c'è di mezzo il mare"],
+"Modi di dire":["Avere la testa fra le nuvole", "Prendere due piccioni con una fava", "In bocca al lupo", "Cercare un ago in un pagliaio", "Essere al settimo cielo", "Avere le mani bucate", "Toccare il cielo con un dito", "Fare il passo più lungo della gamba", "Piove sul bagnato", "Rompere il ghiaccio", "Avere una fame da lupi", "Costare un occhio della testa", "Dormire come un ghiro", "Mettere i puntini sulle i", "Perdersi in un bicchier d'acqua", "Avere un diavolo per capello", "Vuotare il sacco", "Essere fuori come un balcone", "Acqua in bocca", "Tirare l'acqua al proprio mulino", "Fare le ore piccole", "Attaccare bottone", "Avere il pollice verde", "Prendere un granchio", "Salvare capra e cavoli", "Mandare tutto all'aria", "Andare a gonfie vele", "Rimanere a bocca aperta", "Essere un pesce fuor d'acqua"],
+"A tavola":["Spaghetti alla carbonara", "Pizza margherita appena sfornata", "Lasagne della nonna", "Risotto alla milanese", "Tiramisù fatto in casa", "Un caffè macchiato caldo", "Prosciutto e melone", "Pasta e fagioli", "Saltimbocca alla romana", "Gelato al pistacchio", "Un piatto di bucatini", "Parmigiana di melanzane", "Una fetta di torta al cioccolato", "Pane burro e marmellata", "Trofie al pesto genovese", "Cannoli siciliani con la ricotta", "Olive all'ascolana", "Bistecca alla fiorentina", "Polenta e funghi porcini", "Cornetto e cappuccino", "Fritto misto di mare", "Supplì al telefono", "Carciofi alla giudia", "Tortellini in brodo", "Bruschetta al pomodoro"],
+"Natale e feste":["Panettone o pandoro", "Scartare i regali sotto l'albero", "La letterina a Babbo Natale", "Giocare a tombola con i parenti", "Lenticchie e cotechino a mezzanotte", "La renna dal naso rosso", "Accendere le luci dell'albero", "Il pranzo di Natale non finisce mai", "Aspettare la Befana con la calza", "Baciarsi sotto il vischio", "Il bue e l'asinello nel presepe", "Un brindisi al nuovo anno", "Cantare intorno al camino", "Il maglione con le renne", "I regali dell'ultimo minuto", "Fuochi d'artificio a Capodanno", "Il calendario dell'avvento", "Una slitta piena di doni", "Buon Natale a tutta la famiglia", "L'Epifania tutte le feste porta via"],
+"In giro per l'Italia":["Il Colosseo al tramonto", "Una gita in gondola a Venezia", "La torre pendente di Pisa", "Una moneta nella fontana di Trevi", "I trulli di Alberobello", "I sassi di Matera", "Il golfo di Napoli visto dal Vesuvio", "Le cinque terre in treno", "Il duomo di Milano", "Il ponte vecchio di Firenze", "La valle dei templi di Agrigento", "Una passeggiata a Villa Borghese", "Le spiagge della Sardegna", "Il palio di Siena", "I portici di Bologna", "L'arena di Verona", "Il lago di Como in barca", "Le Dolomiti sotto la neve", "La mole antonelliana di Torino", "Le grotte di Frasassi"],
+"Film":["La vita è bella", "Il buono il brutto il cattivo", "Per un pugno di dollari", "Ritorno al futuro", "Vacanze romane", "Il padrino", "La dolce vita", "Nuovo cinema Paradiso", "Il gladiatore", "Guerre stellari", "Via col vento", "Il silenzio degli innocenti", "Pretty woman", "Mamma ho perso l'aereo", "I soliti ignoti", "Lo squalo", "Il signore degli anelli", "Un sacco bello", "Bianco rosso e Verdone", "Il marchese del Grillo", "Non ci resta che piangere", "Tre uomini e una gamba", "Amici miei", "Indovina chi viene a cena", "Perfetti sconosciuti"],
+"Vita quotidiana":["Dimenticare le chiavi di casa", "Fare la fila alla posta", "Cercare parcheggio in centro", "Portare fuori il cane", "La sveglia suona troppo presto", "Perdere l'autobus per un minuto", "Il telefono sempre scarico", "Stendere i panni al sole", "Fare la spesa il sabato mattina", "Addormentarsi sul divano", "Un calzino spaiato in lavatrice", "Litigare per il telecomando", "Buttare la spazzatura", "Lavare i piatti dopo cena", "Rispondere alla mamma al telefono", "Montare un mobile senza istruzioni", "Restare chiusi in ascensore", "Rimandare la dieta a lunedì", "Una riunione che poteva essere una mail", "Trovare soldi in tasca"],
+"Vacanze e viaggi":["Fare la valigia all'ultimo minuto", "Un tuffo dallo scoglio più alto", "Prendere il sole in spiaggia", "Mandare una cartolina agli amici", "Una notte in tenda sotto le stelle", "Il volo è in ritardo di due ore", "Costruire un castello di sabbia", "Mangiare anguria sotto l'ombrellone", "Perdersi in una città sconosciuta", "Una settimana bianca in montagna", "Il passaporto è scaduto", "La grande muraglia cinese", "Un safari in Africa", "Un giro in mongolfiera", "Attraversare il deserto in cammello", "La torre Eiffel di notte", "Una crociera nel Mediterraneo", "Partire all'avventura con lo zaino"],
+"Animali":["Il gatto dorme sulla tastiera", "Un elefante in una cristalleria", "Il cane è il migliore amico dell'uomo", "La volpe e l'uva", "La cicala e la formica", "Un criceto sulla ruota", "Il canto del gallo all'alba", "Una farfalla sul fiore", "Il letargo dell'orso bruno", "La tartaruga e la lepre", "Un pinguino sul ghiaccio", "Il pappagallo ripete tutto", "Un branco di lupi nella foresta", "Le strisce della zebra", "Una giraffa dal collo lungo", "I pesci rossi nella boccia"],
+"Fiabe e personaggi":["Cappuccetto rosso e il lupo cattivo", "C'era una volta un re", "Vissero tutti felici e contenti", "La bella addormentata nel bosco", "Biancaneve e i sette nani", "I tre porcellini", "Il gatto con gli stivali", "Alice nel paese delle meraviglie", "Il naso di Pinocchio", "La scarpetta di Cenerentola", "Hansel e Gretel", "Il brutto anatroccolo", "La principessa sul pisello", "Il pifferaio magico", "La lampada di Aladino", "Specchio specchio delle mie brame", "Il principe ranocchio", "Peter Pan e l'isola che non c'è"]
+};
 let S={phase:'setup',cells:blank(false),used:{},phrase:'NASCE LA MODA DEI PANINARI',hint:''},hist=[],sel='',freshIdx=[];
 
 function arrange(text){
@@ -2804,6 +2821,17 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const[dr,dc]=b.d
   push();S.cells=n;say('');draw()});
 const all=on=>{push();S.cells=blank(on);S.phrase=$('phrase').value='';say('');draw()};
 $('allOff').onclick=()=>all(false);$('allOn').onclick=()=>all(true);
+// frase casuale: non ripete quelle già uscite finché la categoria non è finita
+const SK='tabellone-uscite';let gone=[];try{gone=JSON.parse(localStorage.getItem(SK))||[]}catch{}
+$('cat').innerHTML='<option value="">Tutte le categorie</option>'+Object.keys(FRASI).map(c=>`<option>${c}</option>`).join('');
+function pesca(){
+  const c=$('cat').value,all=Object.entries(FRASI).filter(([k])=>!c||k===c).flatMap(([k,v])=>v.map(f=>[k,f]));
+  let left=all.filter(([,f])=>!gone.includes(f));
+  if(!left.length){const last=gone[gone.length-1];gone=gone.filter(f=>!all.some(a=>a[1]===f));left=all.filter(a=>a[1]!==last)}
+  const [k,f]=left[Math.floor(Math.random()*left.length)];gone.push(f);try{localStorage.setItem(SK,JSON.stringify(gone))}catch{}
+  S.phrase=$('phrase').value=f.toUpperCase();S.hint=$('hintIn').value=k;S.cells=arrange(f);$('camMsg').textContent='';say('')}
+$('dice').onclick=()=>{push();pesca();draw()};
+$('blind').onclick=()=>{pesca();S.blind=true;S.ghost=false;$('go').click()};
 $('go').onclick=()=>{$('camMsg').textContent='';if(!S.cells.some(c=>c.on)){say('Accendi almeno una casella');$('board').scrollIntoView({block:'center'});return}
   document.activeElement?.blur();S.phase='play';fx=null;S.round=Date.now();tvMsg='';S.used={};sel='';hist=[];
   S.cells.forEach(c=>c.r=c.s&&!isL(c.s)?c.s:'');say(auto()?'':'Scegli una lettera, poi tocca le sue caselle');draw();scrollTo(0,0)};
@@ -2811,9 +2839,9 @@ $('go').onclick=()=>{$('camMsg').textContent='';if(!S.cells.some(c=>c.on)){say('
 let then=null;
 const ask=(t,f)=>{$('askT').textContent=t;then=f;$('ask').showModal()};
 $('no').onclick=()=>$('ask').close();$('yes').onclick=()=>{$('ask').close();then?.()};
-const toSetup=()=>{$('camMsg').textContent='';phStop();S.phase='setup';tvMsg='';sel='';hist=[];S.used={};S.cells.forEach(c=>c.r='');say('');draw();scrollTo(0,0)};
+const toSetup=()=>{if(S.blind){S.blind=false;S.ghost=true}$('camMsg').textContent='';phStop();S.phase='setup';tvMsg='';sel='';hist=[];S.used={};S.cells.forEach(c=>c.r='');say('');draw();scrollTo(0,0)};
 $('sol').onclick=()=>ask('Mostrare a tutti la frase intera?',()=>{push();tvMsg='';S.cells.forEach((c,i)=>{if(c.on&&!c.r&&c.s){c.r=c.s;freshIdx.push(i)}});say('');draw()});
-$('edit').onclick=()=>ask('Tornare alla preparazione? Le lettere scoperte si ricoprono.',toSetup);
+$('edit').onclick=()=>ask(S.blind?'Tornando alla preparazione vedrai la frase e le lettere scoperte si ricoprono. Continuare?':'Tornare alla preparazione? Le lettere scoperte si ricoprono.',toSetup);
 $('fresh').onclick=()=>ask('Chiudere questa frase e prepararne una nuova?',()=>{S.cells=blank(false);S.phrase=S.hint=$('phrase').value=$('hintIn').value='';toSetup()});
 $('undo').onclick=()=>{const h=hist.pop();if(h){tvMsg='';fx=null;Object.assign(S,JSON.parse(h));say('');draw()}};
 
