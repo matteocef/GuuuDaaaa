@@ -26,11 +26,11 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;mi
 #board.edit{touch-action:none}
 #board button{position:relative;min-height:0;aspect-ratio:3/4;padding:0;border-radius:clamp(2px,.4vw,5px);background:#000;color:#170511;font-weight:800;font-size:5.2cqw;line-height:1;display:grid;place-items:center;box-shadow:inset 0 0 0 1px #5a1a43}
 #board button.on{background:#fff;box-shadow:none}
-#board button.fresh{animation:pop .45s backwards}
+#board button.fresh{animation:pop 1s backwards}
 #board.arm button.on.empty{background:var(--sun)}
 #board small{position:absolute;left:8%;bottom:4%;font-size:max(7px,1.35cqw);font-weight:700;line-height:1;color:#c58bad}
 #board .on small{color:#7d5a70}
-@keyframes pop{0%{background:var(--sun);transform:rotateY(90deg)}60%{background:var(--sun)}}
+@keyframes pop{0%{background:#fff;color:transparent}12%,48%{background:var(--sun);color:transparent;transform:none;box-shadow:0 0 1.6cqw var(--sun)}66%{background:var(--sun);color:transparent;transform:rotateY(90deg)}67%{color:#170511}100%{background:#fff;transform:none}}
 #msg{min-height:24px;text-align:center;font-weight:700}
 </style>
 <header id="top"><h1 id="ttl">Prepara la frase</h1><button id="undo">Annulla</button></header>
@@ -42,7 +42,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;mi
 #qr p{font-size:clamp(18px,3vh,28px);font-weight:700;max-width:26em}
 #qrBox{background:#fff;border-radius:18px;padding:18px;width:min(46vh,78vw)}#qrBox svg{display:block;width:100%;height:auto}
 #code{font-size:clamp(30px,6vh,60px);font-weight:800;letter-spacing:.14em;line-height:1}
-.pairing #board,.pairing #clue,.pairing #msg,.pairing #called{display:none!important}
+.pairing #board,.pairing #clue,.pairing #msg{display:none!important}
 .pairing #link{font-size:18px}.tv #link:empty{display:none}
 </style>
 <form id="pair" hidden><p>Inquadra con la fotocamera il QR sul computer, oppure scrivi il suo codice.</p><div class="row"><input id="codeIn" aria-label="Codice del tabellone" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Collega</button></div></form>
@@ -53,20 +53,16 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;mi
 <style>
 #board .ghost{color:#b98aa5}#board button.on:has(.ghost){background:#eddbe5}
 #link{font-size:14px;color:var(--soft);text-align:center;margin:6px 0}
-.tv main{max-width:none;min-height:100dvh;padding:12px 16px;display:grid;align-content:center;gap:clamp(6px,1.6vh,18px)}
+.tv main{grid-template-columns:minmax(0,1fr);max-width:none;min-height:100dvh;padding:12px 16px;display:grid;align-content:center;gap:clamp(6px,1.6vh,18px)}
 .tv #top,.tv #setup,.tv #play,.tv #foot{display:none}
 .tv #clue{font-size:clamp(22px,4.4vh,48px);margin:0}
-.tv #board{--w:min(100vw - 24px,calc((100dvh - 250px)*2.55));margin-block:0;pointer-events:none}
+.tv #board{--w:min(100vw - 24px,calc((100dvh - 215px)*2.55));margin-block:0;pointer-events:none}
 .tv #msg{font-size:clamp(20px,4vh,42px);min-height:1.5em;line-height:1.5}
 #tv{text-align:center}
-#called{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:40px;margin-bottom:12px}
-#called span{width:40px;height:40px;border-radius:8px;background:var(--deep);display:grid;place-items:center;font-weight:800;font-size:20px}
-#called .miss{opacity:.6;text-decoration:line-through}
 #tv .row,#foot{justify-content:center}#tv .row{opacity:.75}#tv .row:hover,#tv .row:focus-within{opacity:1}
 #foot{margin-top:10px}
 </style>
-<section id="tv" hidden><div id="called" aria-label="Lettere chiamate"></div>
-<div class="row"><button id="showQr">Mostra il QR</button><button id="fs">Schermo intero</button><button id="toPhone">Comanda da qui</button></div></section>
+<section id="tv" hidden><div class="row"><button id="showQr">Mostra il QR</button><button id="fs">Schermo intero</button><button id="toPhone">Comanda da qui</button></div></section>
 
 <style>
 #setup{display:grid;gap:14px;max-width:680px;margin:8px auto 0}
@@ -89,6 +85,7 @@ textarea{resize:vertical;text-transform:uppercase}
 <style>
 #keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:680px;margin:8px auto 14px}
 #keys button{padding:0;font-size:20px;font-weight:800;min-height:46px}
+#keys button{position:relative}#keys i{position:absolute;right:5px;top:4px;font:700 13px/1 Montserrat,system-ui,sans-serif;opacity:.95}#keys .zero i{opacity:.5}
 #keys .v{background:#fff;color:#8a0b58}
 #keys .used{opacity:.38}
 #keys .miss{text-decoration:line-through}
@@ -103,7 +100,7 @@ main{padding-top:4px}.playing header{position:absolute;right:10px;top:4px;min-he
 </style>
 <section id="play" hidden>
 <div id="keys" role="group" aria-label="Lettere"></div>
-<div class="row"><button id="ghost"></button><button id="sol">Mostra soluzione</button><button id="edit">Modifica</button><button id="fresh" class="main">Nuova frase</button></div>
+<div class="row"><button id="walk" class="main">Fai passare la valletta</button><button id="ghost"></button><button id="sol">Mostra soluzione</button><button id="edit">Modifica</button><button id="fresh">Nuova frase</button></div>
 </section>
 
 <style>
@@ -112,6 +109,61 @@ dialog::backdrop{background:#160511cc}
 dialog p{font-weight:700;font-size:18px;margin-bottom:18px}
 </style>
 <div id="foot" class="row"><button id="toTv">Usa questo schermo come tabellone</button></div>
+<style>
+#fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5;display:none}.tv:not(.pairing) #fx{display:block}
+#call{position:absolute;inset:0;display:none;place-content:center;justify-items:center;gap:2vh;perspective:1200px}
+#call.go{display:grid;animation:veil 2.3s both}
+#call::before{content:"";position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax;background:repeating-conic-gradient(#ffd23c 0 8deg,#e0218f 8deg 16deg);animation:turn 9s linear infinite;border-radius:50%}
+#call.miss::before{background:repeating-conic-gradient(#3b0a29 0 8deg,#2a061d 8deg 16deg)}
+#callL{position:relative;width:46vh;height:58vh;border-radius:4vh;background:#fff;color:#170511;font-weight:800;font-size:44vh;line-height:1;display:grid;place-items:center;box-shadow:0 2.4vh 0 #160511;animation:flip 1s cubic-bezier(.2,1.3,.4,1) both}
+#callN{position:relative;background:#160511;color:#fff;font-weight:800;font-size:7vh;line-height:1;padding:2vh 4vh;border-radius:9vh;animation:hop .5s .75s cubic-bezier(.2,1.8,.4,1) both}#callN:empty{display:none}
+#call.miss #callL{background:#cbb3c0;animation:flip .8s both,shake .5s .8s}
+@keyframes veil{0%{opacity:0;clip-path:circle(0 at 50% 50%)}14%{opacity:1;clip-path:circle(100% at 50% 50%)}80%{opacity:1;clip-path:circle(100% at 50% 50%)}100%{opacity:1;clip-path:circle(0 at 50% 50%)}}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes flip{from{transform:rotateY(-540deg) scale(.1)}to{transform:none}}
+@keyframes hop{from{transform:scale(0)}to{transform:none}}
+@keyframes shake{20%,60%{transform:translateX(-3vh) rotate(-4deg)}40%,80%{transform:translateX(3vh) rotate(4deg)}}
+.spark{position:absolute;left:50%;top:50%;width:2.2vh;height:3.4vh;border-radius:.5vh}
+#girl{position:absolute;left:0;bottom:1vh;height:82vh;width:auto;display:none;overflow:visible}
+#girl g{transform-box:view-box}
+.th{transform-origin:128px 292px;animation:th 1.3s var(--d,0s) infinite ease-in-out}.sh{transform-origin:128px 392px;animation:sh 1.3s var(--d,0s) infinite ease-in-out}
+.bk{--d:-.65s}
+.bob{animation:bob .65s infinite ease-in-out}
+.sk{transform-origin:128px 270px;animation:sk 1.3s infinite ease-in-out}
+.ar{transform-origin:122px 172px;animation:ar 1.3s infinite ease-in-out}
+.wv{transform-origin:134px 172px}.fo{transform-origin:196px 146px;animation:fo .55s infinite alternate ease-in-out}
+.hr{transform-origin:118px 90px;animation:hr .65s infinite ease-in-out}
+@keyframes th{0%,100%{transform:rotate(-23deg)}50%{transform:rotate(21deg)}}
+@keyframes sh{0%,100%{transform:rotate(3deg)}40%{transform:rotate(5deg)}52%{transform:rotate(16deg)}74%{transform:rotate(50deg)}92%{transform:rotate(6deg)}}
+@keyframes bob{0%,100%{transform:translateY(6px)}50%{transform:translateY(-2px)}}
+@keyframes sk{0%,100%{transform:skewX(3deg)}50%{transform:skewX(-3deg)}}
+@keyframes ar{0%,100%{transform:rotate(20deg)}50%{transform:rotate(-16deg)}}
+@keyframes fo{from{transform:rotate(-14deg)}to{transform:rotate(18deg)}}
+@keyframes hr{0%,100%{transform:rotate(2deg)}50%{transform:rotate(-3deg)}}
+</style>
+<div id="fx" aria-hidden="true"><div id="call"><div id="callL"></div><div id="callN"></div></div>
+<svg id="girl" viewBox="0 0 260 520"><defs>
+<linearGradient id="gd" x1="0" x2="1"><stop stop-color="#e39a12"/><stop offset=".55" stop-color="#ffd23c"/><stop offset="1" stop-color="#fff0a8"/></linearGradient>
+<linearGradient id="gh" x1="0" x2="1"><stop stop-color="#35140f"/><stop offset="1" stop-color="#7a3420"/></linearGradient>
+<g id="leg"><path d="M112 285C110 330 116 365 120 396L139 396C146 362 150 325 148 285Z"/><g class="sh"><path d="M120 388C116 416 121 445 123 474L135 474C139 446 144 416 139 388Z"/><path fill="#c9124f" d="M120 468C117 478 116 486 117 508L121 508L124 489C134 492 142 504 152 508L171 508C173 502 160 497 151 489C144 482 140 474 137 468C131 476 126 475 120 468Z"/></g></g></defs>
+<ellipse cx="134" cy="511" rx="72" ry="7" fill="#160511" opacity=".45"/>
+<g class="bob">
+<g class="hr"><path fill="url(#gh)" d="M124 28C90 26 78 56 82 86C85 110 66 128 72 152C78 172 98 168 108 178C104 160 118 148 120 128L132 60Z"/></g>
+<g class="ar"><path fill="none" stroke="#d99a74" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" d="M120 176L104 224L120 266"/><circle cx="122" cy="271" r="8.500" fill="#d99a74"/><path d="M111 244L125 239" stroke="#ffd23c" stroke-width="6"/></g>
+<g class="th bk" fill="#d28f69"><use href="#leg"/></g>
+<g class="th" fill="#efb48e"><use href="#leg"/></g>
+<path fill="#e6a680" d="M113 100L115 164L144 164L141 110Z"/>
+<path fill="#efb48e" d="M112 158C124 150 140 152 147 160L150 184L108 184Z"/>
+<g class="sk"><path fill="url(#gd)" d="M112 250C98 282 88 326 80 368C100 382 156 384 178 366C170 322 162 284 150 250Z"/><path fill="none" stroke="#c97f08" stroke-width="3" stroke-linecap="round" opacity=".7" d="M118 272C110 306 106 336 104 368M134 274C136 308 138 340 137 372"/></g>
+<path fill="url(#gd)" d="M108 170C112 182 118 178 128 180C138 180 144 176 149 166C158 184 160 204 152 220C146 232 148 242 151 256L111 256C113 240 110 230 107 216C103 200 104 184 108 170Z"/>
+<path fill="#c9124f" d="M109 236C122 242 138 242 149 236L151 249C138 254 122 254 110 249Z"/>
+<path fill="#efb48e" d="M118 46C136 34 158 42 162 62C163 72 162 77 167 86C169 90 165 92 162 92C163 99 162 104 160 108C157 118 142 120 134 116C120 110 112 92 112 74Z"/>
+<path fill="none" stroke="#35140f" stroke-width="3.500" stroke-linecap="round" d="M147 77C151 72 156 73 158 77M145 65C149 61 155 61 159 64"/><circle cx="154" cy="78.500" r="2.800" fill="#35140f"/>
+<path fill="#c9124f" d="M161 98C156 97 151 98 147 100C150 107 157 107 161 98Z"/><circle cx="143" cy="92" r="6" fill="#e8806f" opacity=".45"/>
+<path fill="url(#gh)" d="M160 56C152 58 140 56 132 66C126 76 130 92 122 104C114 118 98 116 92 104C82 84 86 48 106 34C126 20 156 28 160 56Z"/>
+<circle cx="126" cy="106" r="4.500" fill="#fff0a8"/>
+<g class="wv"><path fill="none" stroke="#efb48e" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" d="M138 174L166 200L196 146"/><g class="fo"><path fill="#efb48e" d="M188 146C186 134 187 128 184 118C187 114 191 116 192 124L193 108C196 104 200 106 200 112L201 122L206 110C210 108 213 112 211 118L207 130L215 126C219 128 218 132 214 135L204 150Z"/></g><path d="M183 160L196 167" stroke="#ffd23c" stroke-width="6"/></g>
+</g></svg></div>
 <dialog id="ask"><p id="askT"></p><div class="row"><button id="yes" class="main">Continua</button><button id="no">Resta qui</button></div></dialog>
 </main>
 <!-- librerie incluse: mqtt.js 5.10.1 (MIT), qrcode-generator 1.4.4 (MIT) -->
@@ -2466,16 +2518,16 @@ const say=t=>$('msg').textContent=t;
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 
 $('board').innerHTML=POS.map(([r,c],i)=>`<button data-i="${i}" style="grid-area:${r+1}/${c+1}"><span></span><small>${i+1}</small></button>`).join('');
-$('keys').innerHTML=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l=>`<button data-l="${l}" class="${'AEIOU'.includes(l)?'v':''}">${l}</button>`).join('');
+$('keys').innerHTML=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l=>`<button data-l="${l}" class="${'AEIOU'.includes(l)?'v':''}">${l}<i></i></button>`).join('');
 const B=[...$('board').children],K=[...$('keys').children];
 
 // ruolo: il telefono comanda, il computer mostra; si può cambiare con un pulsante
 const RK='tabellone-ruolo';let role;try{role=localStorage.getItem(RK)}catch{}
 if(role!=='phone'&&role!=='tv')role=matchMedia('(pointer:coarse)').matches?'phone':'tv';
-let tvMsg='',booting=true,want='',last=null,pairing=true;
+let fx=null,tvMsg='',booting=true,want='',last=null,pairing=true;
 // al computer arrivano solo caselle e lettere già scoperte, mai la frase
 const pub=()=>{const p=S.phase==='play';return{phase:S.phase,round:S.round||0,hint:p?S.hint:'',msg:p?tvMsg:'',
-  used:p&&auto()?Object.entries(S.used).map(([l,n])=>l+(n?'':'-')).join(','):'',
+  fx:p?fx:null,
   board:S.cells.map(c=>!p||!c.on?'.':c.r||'_').join('|')}};
 
 // ---- collegamento: due server MQTT pubblici in parallelo, basta che ne funzioni uno ----
@@ -2508,19 +2560,44 @@ function join(){
       if(!tv){tvAt=Date.now();link();return}
       if(t===topic('hi')){send('tv',1);if(pairing){pairing=false;drawTv()}return}
       if(!d||typeof d.board!=='string'||!(d.seq>seen))return;
-      seen=d.seq;last=d;if(!p.retain||d.phase==='play')pairing=false;send('tv',1);drawTv()});
+      seen=d.seq;last=d;if(!p.retain||d.phase==='play')pairing=false;send('tv',1);
+      const nf=d.fx&&d.fx.id!==fxSeen;if(d.fx)fxSeen=d.fx.id;
+      if(nf&&!p.retain&&playFx(d.fx)){clearTimeout(hold);hold=setTimeout(drawTv,d.fx.n?1700:0)}else drawTv()});
     return c});
 }
 setInterval(()=>{if(role==='phone'&&code){send('hi',1);link()}},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){net.forEach(c=>c.connected||c.reconnect());if(role==='phone')send('hi',1);wake()}});
 async function wake(){if(role==='tv')try{await navigator.wakeLock.request('screen')}catch{}}
+// ---- effetti sul tabellone ----
+let fxSeen=0,hold,fxOff;
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function sparks(n){const C=['#ffd23c','#fff','#ff5db1','#6d0747'];for(let i=0;i<n;i++){const e=document.createElement('b');e.className='spark';e.style.background=C[i%4];$('fx').append(e);
+  const a=Math.random()*6.283,d=innerHeight*(.25+Math.random()*.45);
+  e.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) rotate(${Math.random()*900}deg) scale(.5)`,opacity:0}],{duration:900+Math.random()*700,delay:380,easing:'cubic-bezier(.1,.7,.3,1)',fill:'both'}).onfinish=()=>e.remove()}}
+// restituisce true se le lettere vanno scoperte dopo l'animazione
+function playFx(f){
+  if(f.k==='walk'){walk();return false}
+  if(f.k!=='letter'||!/^[A-Z]$/.test(f.l))return false;
+  const n=Number(f.n),box=$('call');clearTimeout(fxOff);
+  $('callL').textContent=f.l;$('callN').textContent=n<0?'':n===0?'Non c’è!':n===1?'1 lettera':n+' lettere';
+  box.className='';void box.offsetWidth;box.className=n===0?'go miss':'go';
+  if(n!==0&&!calm())sparks(36);
+  fxOff=setTimeout(()=>box.className='',2300);return true}
+function walk(){
+  const g=$('girl');if(g.dataset.on)return;g.dataset.on=1;g.style.display='block';
+  const h=g.getBoundingClientRect().height,w=h*.5,W=innerWidth;
+  const end=()=>{g.style.display='';delete g.dataset.on};
+  if(calm()){g.animate([{transform:`translateX(${W/2-w/2}px)`,opacity:0},{transform:`translateX(${W/2-w/2}px)`,opacity:1,offset:.2},{transform:`translateX(${W/2-w/2}px)`,opacity:1,offset:.8},{transform:`translateX(${W/2-w/2}px)`,opacity:0}],{duration:4000}).onfinish=end;return}
+  const v=h*.46,T=(W+2*w)/v*1000; // px al secondo, in passo con le gambe
+  g.animate([{transform:`translateX(${-w}px)`},{transform:`translateX(${W+w}px)`}],{duration:T}).onfinish=end;
+  B.forEach(b=>{const q=b.getBoundingClientRect();b.animate([{filter:'none',transform:'none'},{filter:'brightness(1.25) drop-shadow(0 0 10px #ffd23c)',transform:'translateY(-7%)'},{filter:'none',transform:'none'}],{duration:650,delay:(q.left+w*.7)/v*1000,easing:'ease-in-out'})})}
 function showCode(){
   $('code').textContent=code;const web=/^https?:$/.test(location.protocol);$('qrBox').hidden=!web;
   $('qr').firstElementChild.textContent=web?'Inquadra il codice con il telefono di chi conduce':'Questa pagina è aperta come file: caricala sul tuo sito per usare il telefono';
   if(web){const k=qrcode(0,'M');k.addData(location.origin+location.pathname+'?t='+code);k.make();$('qrBox').innerHTML=k.createSvgTag({cellSize:4,margin:0,scalable:true})}
 }
 function drawTv(){
-  document.body.classList.toggle('pairing',pairing);$('qr').hidden=!pairing;$('showQr').textContent=pairing?'Torna al tabellone':'Mostra il QR';$('called').hidden=pairing;
+  document.body.classList.toggle('pairing',pairing);$('qr').hidden=!pairing;$('showQr').textContent=pairing?'Torna al tabellone':'Mostra il QR';
   const d=last,p=d?.phase==='play',b=p?String(d.board).split('|'):[],old=drawTv.old;
   const same=old&&old.round===d?.round&&old.phase==='play';let f=0;
   B.forEach((x,i)=>{const v=b[i]||'.',on=v!=='.',t=on&&v!=='_'?v:'',n=p&&t&&same&&old.b[i]!==v;
@@ -2528,7 +2605,6 @@ function drawTv(){
     x.firstChild.className='';x.firstChild.textContent=t;x.setAttribute('aria-label',`Casella ${i+1}: ${on?t||'coperta':'nera'}`)});
   $('clue').hidden=!p||!d.hint;$('clue').textContent=p?d.hint:'';
   $('msg').textContent=p?d.msg:'Chi conduce sta preparando la frase';
-  $('called').replaceChildren(...(p&&d.used?String(d.used).split(','):[]).map(u=>{const e=document.createElement('span');e.textContent=u[0];if(u[1])e.className='miss';return e}));
   drawTv.old=p?{round:d.round,phase:d.phase,b}:null;
 }
 function setRole(x){role=x;drawTv.old=null;sel='';pairing=x==='tv';if(x==='tv')last=null;document.body.classList.remove('pairing');$('qr').hidden=true;booting=true;draw();booting=false;join();wake();scrollTo(0,0)}
@@ -2544,7 +2620,8 @@ function draw(){
   B.forEach((b,i)=>{const c=S.cells[i],t=c.on?(p?c.r:c.s):'',f=freshIdx.indexOf(i);
     b.className=(c.on?'on':'')+(c.on&&!t?' empty':'')+(f>=0?' fresh':'');b.style.animationDelay=f>=0?f*.18+'s':'';
     const g=p&&!t&&c.s&&S.ghost!==false;b.firstChild.className=g?'ghost':'';b.firstChild.textContent=g?c.s:t;b.setAttribute('aria-label',`Casella ${i+1}: ${c.on?t||'coperta':'nera'}`)});
-  K.forEach(k=>{const l=k.dataset.l;k.classList.toggle('used',l in S.used);k.classList.toggle('miss',S.used[l]===0);k.classList.toggle('sel',l===sel)});
+  const cnt=p&&auto()&&S.ghost!==false;
+  K.forEach(k=>{const l=k.dataset.l,n=S.cells.filter(c=>c.on&&base(c.s)===l).length;k.lastChild.textContent=cnt?n:'';k.classList.toggle('zero',cnt&&!n);k.setAttribute('aria-label',cnt?`${l}, ${n} nella frase`:l);k.classList.toggle('used',l in S.used);k.classList.toggle('miss',S.used[l]===0);k.classList.toggle('sel',l===sel)});
   $('undo').disabled=!hist.length;$('sol').hidden=!auto();
   $('ghost').hidden=!auto();$('ghost').textContent=S.ghost===false?'Mostrami la frase':'Nascondi la frase';
   freshIdx=[];store();if(!booting){const w=JSON.stringify(pub());if(w!==want){want=w;seq=Math.max(Date.now(),seq+1);flush()}}
@@ -2557,8 +2634,8 @@ $('keys').onclick=e=>{const l=e.target.closest('button')?.dataset.l;if(!l)return
     if(l in S.used){say(`${l} già chiamata`);return}
     push();let n=0;
     S.cells.forEach((c,i)=>{if(c.on&&!c.r&&base(c.s)===l){c.r=c.s;freshIdx.push(i)}if(c.on&&base(c.s)===l)n++});
-    S.used[l]=n;tvMsg=full()?'Frase completa!':n?`${l}: ${n} ${n===1?'lettera':'lettere'}`:`Nessuna ${l}`;say(tvMsg);
-  }else{sel=sel===l?'':l;say(sel?`Tocca le caselle dove va la ${l}`:'')}
+    S.used[l]=n;fx={id:Date.now(),k:'letter',l,n};tvMsg=full()?'Frase completa!':'';say(tvMsg||(n?`${l}: ${n} ${n===1?'lettera':'lettere'}`:`Nessuna ${l}`));
+  }else{sel=sel===l?'':l;if(sel&&!(l in S.used))fx={id:Date.now(),k:'letter',l,n:-1};say(sel?`Tocca le caselle dove va la ${l}`:'')}
   draw()};
 function playTap(i){const c=S.cells[i];if(!c.on)return;
   if(auto()){say('Tocca la lettera chiamata qui sotto');return}
@@ -2577,7 +2654,8 @@ $('board').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(S.phase==='play')playTap(i);else if(e.detail===0&&!e.pointerType){push();paint=!S.cells[i].on;put(i);paint=null}});
 $('phrase').oninput=()=>{S.phrase=$('phrase').value;const c=arrange(S.phrase);if(c){S.cells=c;say('')}else say('Non ci sta: righe da 12, 14, 14 e 12 caselle');draw()};
 $('hintIn').oninput=()=>{S.hint=$('hintIn').value;store()};
-$('ghost').onclick=()=>{S.ghost=S.ghost===false;draw()};$('toTv').onclick=()=>setRole('tv');$('toPhone').onclick=()=>setRole('phone');
+$('ghost').onclick=()=>{S.ghost=S.ghost===false;draw()};$('walk').onclick=()=>{fx={id:Date.now(),k:'walk'};say('La valletta attraversa il tabellone');$('walk').disabled=true;setTimeout(()=>$('walk').disabled=false,7000);draw()};
+$('toTv').onclick=()=>setRole('tv');$('toPhone').onclick=()=>setRole('phone');
 $('showQr').onclick=()=>{pairing=!pairing;drawTv()};
 $('pair').onsubmit=e=>{e.preventDefault();const c=$('codeIn').value.trim().toUpperCase();if(!okCode(c)){$('link').textContent='Il codice ha 6 caratteri, come sul computer';return}code=c;$('codeIn').blur();join()};
 $('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{$('fs').textContent='Schermo intero non disponibile qui'}};
@@ -2587,7 +2665,7 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const[dr,dc]=b.d
 const all=on=>{push();S.cells=blank(on);S.phrase=$('phrase').value='';say('');draw()};
 $('allOff').onclick=()=>all(false);$('allOn').onclick=()=>all(true);
 $('go').onclick=()=>{if(!S.cells.some(c=>c.on)){say('Accendi almeno una casella');$('board').scrollIntoView({block:'center'});return}
-  document.activeElement?.blur();S.phase='play';S.round=Date.now();tvMsg='';S.used={};sel='';hist=[];
+  document.activeElement?.blur();S.phase='play';fx=null;S.round=Date.now();tvMsg='';S.used={};sel='';hist=[];
   S.cells.forEach(c=>c.r=c.s&&!isL(c.s)?c.s:'');say(auto()?'':'Scegli una lettera, poi tocca le sue caselle');draw();scrollTo(0,0)};
 
 let then=null;
@@ -2597,7 +2675,7 @@ const toSetup=()=>{S.phase='setup';tvMsg='';sel='';hist=[];S.used={};S.cells.for
 $('sol').onclick=()=>ask('Mostrare a tutti la frase intera?',()=>{push();tvMsg='';S.cells.forEach((c,i)=>{if(c.on&&!c.r&&c.s){c.r=c.s;freshIdx.push(i)}});say('');draw()});
 $('edit').onclick=()=>ask('Tornare alla preparazione? Le lettere scoperte si ricoprono.',toSetup);
 $('fresh').onclick=()=>ask('Chiudere questa frase e prepararne una nuova?',()=>{S.cells=blank(false);S.phrase=S.hint=$('phrase').value=$('hintIn').value='';toSetup()});
-$('undo').onclick=()=>{const h=hist.pop();if(h){tvMsg='';Object.assign(S,JSON.parse(h));say('');draw()}};
+$('undo').onclick=()=>{const h=hist.pop();if(h){tvMsg='';fx=null;Object.assign(S,JSON.parse(h));say('');draw()}};
 
 const boot=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(o?.cells?.length===52)S=o;else S.cells=arrange(S.phrase);
