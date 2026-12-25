@@ -131,6 +131,20 @@ input{height:50px;border-radius:12px;border:0;background:#fff;color:#1b2350;padd
 #burr small{display:block;font:900 18px/1.2 Nunito}
 @keyframes bu{0%{transform:scale(0)}14%{transform:scale(1.15)}22%,82%{transform:none;opacity:1}100%{transform:scale(1.1);opacity:0}}
 #off{position:fixed;top:env(safe-area-inset-top);left:0;right:0;z-index:30;background:#b3123f;text-align:center;font-size:14px;padding:4px}
+/* demo */
+#demo{position:fixed;inset:0;z-index:40}
+#demoBox{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:auto;height:142px;padding:12px 14px;gap:6px;align-content:space-between}
+#demoBox p{margin:0;font-size:15px;line-height:1.3}#demoBox p b{font-size:17px}
+.dr{display:flex;gap:7px;align-items:center;justify-content:flex-end}.dr small{margin-right:auto;white-space:nowrap;font-size:14px}
+.dr .btn{min-height:44px;padding-inline:12px;font-size:15px}
+#dito{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#ffffff80;border:3px solid #fff;box-shadow:0 0 0 2px #0008,0 3px 10px #0007;opacity:0;transition:left .4s,top .4s,opacity .2s,transform .12s}
+#dito.giu{transform:scale(.68);background:#fff}
+.conDemo #table{height:calc(100vh - 158px - env(safe-area-inset-bottom));height:calc(100dvh - 158px - env(safe-area-inset-bottom))}
+.conDemo #table #hand{padding-bottom:4px}
+.conDemo .ov{bottom:calc(158px + env(safe-area-inset-bottom));padding-block:8px}
+.conDemo #menu{padding-bottom:190px}
 @media(min-width:700px){:root{--cw:62px}#mid .c{--w:52px}.pl span{font-size:16px}}
 @media(max-height:660px){:root{--cw:46px}#mid{height:74px}#mid .c{--w:41px}#pile{height:62px}#msg{min-height:24px;padding-block:2px}#hand{padding-top:10px;padding-bottom:4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}#burr span{animation:none!important}}
+@media(max-height:660px){#demoBox{height:120px;padding:8px 12px;gap:2px}#demoBox p{font-size:13px;line-height:1.25}#demoBox p b{font-size:15px}.dr .btn{min-height:40px;padding-inline:10px;font-size:13px!important}
+.conDemo #table{height:calc(100vh - 130px);height:calc(100dvh - 130px)}.conDemo .ov{bottom:130px}.conDemo #msg{display:none}.conDemo #hand{padding-top:6px}}

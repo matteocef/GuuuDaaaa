@@ -11,6 +11,7 @@ let me = LS.get('io', null);
 if (!me || !me.id) { me = { id: rid(12), name: '', coins: B.REFILL }; LS.set('io', me); }
 const saveMe = () => LS.set('io', me);
 
+let D = null; // demo in corso
 let code = '', S = null, solo = false, sel = new Set(), sort = LS.get('ordine', 'seme'), pick = null, err = '', errT, waited = 0, people = {};
 let seenAt = Date.now(), hideResult = false;
 const seat = () => S ? S.players.findIndex(p => p && p.id === me.id) : -1;
@@ -86,7 +87,7 @@ function tick() {
   c.firstElementChild.firstElementChild.style.transform = `scaleX(${Math.min(1, Math.max(0, l / T))})`;
   c.lastElementChild.textContent = s; c.className = s <= 10 ? 'low' : '';
   if (mine && s <= 10 && s > 0 && buzzed !== turnKey) { buzzed = turnKey; if (navigator.vibrate) navigator.vibrate([80, 60, 80]); }
-  if (!online() || document.hidden || Date.now() < grace) return;
+  if (D || !online() || document.hidden || Date.now() < grace) return;
   // scarta il telefono di chi è in ritardo; se è spento ci pensano gli altri, uno dopo l'altro
   const hum = S.players.map((p, k) => k === S.turn || auto(p) ? -1 : k).filter(k => k >= 0);
   if (l > (mine ? 0 : -4000 - hum.indexOf(i) * 3000)) return;
@@ -113,7 +114,7 @@ function take(n) {
   const i = seat();
   if (i >= 0) {
     const c = n.players[i].coins;
-    if (n.phase !== 'lobby' && c !== me.coins) { me.coins = c; saveMe(); }
+    if (!D && n.phase !== 'lobby' && c !== me.coins) { me.coins = c; saveMe(); }
     const h = n.hands?.[i] || []; sel.forEach(x => h.includes(x) || sel.delete(x));
   }
   if (n.last?.burraco && (!old || old.v < n.v)) fanfare(n.last.burraco, n.last.by);
@@ -146,6 +147,7 @@ function seatPeople() {
 let botT;
 function schedule() {
   clearTimeout(botT);
+  if (D) return;
   if (!S || S.phase !== 'play' || !auto(S.players[S.turn])) return;
   const hum = S.players.map((p, i) => auto(p) ? -1 : i).filter(i => i >= 0), r = hum.indexOf(seat());
   if (r < 0) return;
@@ -174,6 +176,7 @@ function enter(c, st) {
   connect(); draw(); scrollTo(0, 0); $('menu').scrollTop = 0;
 }
 function exit(tell) {
+  demoStop();
   if (tell && !solo) { if (S && S.phase === 'play' && seat() >= 0) edit(n => n.players[seat()].auto = true); hello(true); }
   const old = net; net = []; setTimeout(() => old.forEach(c => c.end()), 400);
   code = ''; S = null; solo = false; key = null; pick = null; clearTimeout(botT); $('modal').innerHTML = ''; modal = '';
@@ -228,9 +231,95 @@ const A = {
   sub() { edit(n => n.players[n.turn].auto = true); },
   back() { edit(n => n.players[seat()].auto = false); },
   ...TEMA.azioni,
+  demo() { demoStart(); }, dPausa() { D.pausa = !D.pausa; D.salta = false; demoDraw(); }, dAvanti() { D.pausa = false; D.salta = true; demoDraw(); }, dEsci() { exit(false); },
   iam(x) { if (!readName()) return; edit(n => { const p = n.players[+x]; if (n.host === p.id) n.host = me.id; n.players[+x] = { id: me.id, name: me.name, coins: p.coins }; }); }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { const [a, x] = b.dataset.a.split(':'); A[a](x); } });
+
+// ---------- demo: una partita finta che si gioca da sola, con le vere regole ----------
+const dWait = async ms => {
+  const d = D; let t = 0;
+  do { await new Promise(r => setTimeout(r, d.salta ? 0 : 50)); if (D !== d) throw 'stop'; if (d.pausa) turnAt += 50; else t += 50; } while (t < ms && !d.salta);
+};
+// mostra il dito su un pulsante e lo preme davvero
+async function dTap(act) {
+  const [n, x] = act.split(':'), el = document.querySelector(`[data-a="${act}"]`), dot = $('dito');
+  if (!el) throw Error('demo: manca ' + act);
+  if (S && S.phase === 'lobby') { el.scrollIntoView({ block: 'center' }); }
+  const q = el.getBoundingClientRect(), max = innerHeight - $('demoBox').offsetHeight - 30;
+  Object.assign(dot.style, { opacity: 1, left: q.left + Math.min(q.width / 2, 40 + q.width / 4) + 'px', top: Math.min(q.top + Math.min(q.height / 2, 60), max) + 'px' });
+  await dWait(520); dot.classList.add('giu'); await dWait(160); A[n](x); await dWait(180); dot.classList.remove('giu'); await dWait(260);
+}
+const dHide = () => { $('dito').style.opacity = 0; };
+const dc = (s, r, d = 0) => d * 54 + s * 13 + r - 1; // 0 picche 1 cuori 2 quadri 3 fiori
+const NOMI = ['', 'Giulia', 'Paolo', 'Anna'];
+function dScena(o) {
+  const n = JSON.parse(JSON.stringify(S)), M = o.melds || [[], []];
+  const used = new Set([...o.hands.flat(), ...(o.pile || []), ...(o.top || []), ...M.flat(2)]);
+  const rest = [...Array(108).keys()].filter(c => !used.has(c)); let k = 7; // sempre uguale, per far vedere sempre la stessa partita
+  for (let i = rest.length - 1; i > 0; i--) { k = (k * 1103 + 377) % 9973; const j = k % (i + 1); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  let id = 1;
+  n.melds = M.map(t => t.map(c => ({ id: id++, cards: B.arrange(c).order }))); n.mid = id;
+  n.hands = o.hands.map((h, i) => [...h, ...rest.splice(0, Math.max(0, o.len[i] - h.length))]);
+  n.pozTaken = o.poz || [false, false]; n.poz = n.pozTaken.map(p => p ? [] : rest.splice(0, 11));
+  n.pile = o.pile || []; n.stock = [...rest, ...(o.top || [])]; if (o.stock) n.stock = n.stock.slice(-o.stock);
+  Object.assign(n, { phase: 'play', turn: 0, drawn: !!o.drawn, only: null, last: { t: 'deal' }, result: null, scores: o.scores || [0, 0], match: 'demo', handNo: 1, tn: (n.tn || 0) + 1 });
+  sel.clear(); modal = ''; commit(n);
+}
+const dMove = m => commit(B.apply(S, S.turn, m));
+const run = (s, a, b, d = 0) => Array.from({ length: b - a + 1 }, (_, i) => dc(s, a + i, d));
+const dMeld = c => S.melds[0].find(m => m.cards.includes(c)).id;
+const PASSI = [
+  ['La stanza', 'Crei una stanza e mandi il link. Gli amici lo aprono e si siedono, senza registrarsi.', async () => {
+    code = 'NEGR2N'; const l = lobby(4); l.players[0].name = me.name || 'Marta'; l.players[0].coins = 1000; commit(l); scrollTo(0, 0); await dWait(1500);
+    for (const i of [1, 2, 3]) { edit(n => { n.players[i] = { id: 'demo' + i, name: NOMI[i], coins: 1000 }; }); await dWait(700); }
+  }],
+  ['Le regole del tavolo', 'Scegli punti, tempo per turno e puntata. Le monete sono finte.', async () => { await dTap('target:505'); await dTap('time:30'); await dTap('start'); dHide();
+    dScena({ len: [11, 11, 11, 11], hands: [[dc(1, 4), dc(1, 5), dc(1, 6), dc(0, 9), dc(2, 9), dc(3, 13), dc(0, 12), dc(0, 13), dc(2, 3), dc(3, 5), dc(2, 11)], [dc(0, 13, 1), dc(2, 13)], [], []], pile: [dc(2, 6)], top: [dc(1, 7)] }); }],
+  ['Pesca e cala', 'Peschi dal mazzo, scegli le carte e cali. Il gioco controlla che la combinazione sia valida.', async () => {
+    await dTap('stock'); for (const r of [4, 5, 6, 7]) await dTap('card:' + dc(1, r)); await dTap('meld'); }],
+  ['Lo scarto', 'Per finire il turno scarti una carta.', async () => { await dTap('card:' + dc(3, 13)); await dTap('discard'); dHide(); }],
+  ['Gli avversari', 'Giulia prende tutti gli scarti e cala tre re. Ogni mossa si vede subito su tutti i telefoni.', async () => {
+    dMove({ t: 'pile' }); await dWait(1500); dMove({ t: 'meld', cards: [dc(0, 13, 1), dc(2, 13), dc(3, 13)] }); await dWait(1500); dMove({ t: 'discard', card: dc(2, 6) }); }],
+  ['La chat', 'Durante la partita ci si scrive, a mano o con le frasi pronte.', async () => {
+    bubble({ id: 'demo2', m: 'Bella mossa!', n: rid(5) }); await dWait(1600); await dTap('chat'); await dWait(900); await dTap('say:1'); dHide(); await dWait(600); }],
+  ['Il tempo', 'Paolo si è distratto: se il tempo scade, il gioco pesca e scarta per lui.', async () => {
+    turnAt = Date.now() - S.opts.time * 1000 + 5000; await dWait(5000); commit(B.timeout(S, S.turn)); }],
+  ['Se qualcuno sparisce', 'Alla seconda volta, o se esce, gioca il computer. Quando torna, riprende il suo posto.', async () => {
+    edit(n => { n.players[2].auto = true; }); await dWait(2600); edit(n => { n.players[2].auto = false; }); }],
+  ['Burraco!', 'Qualche giro dopo: con sette carte è burraco. Pulito, semipulito e sporco hanno colori diversi.', async () => {
+    dScena({ drawn: true, scores: [380, 295], len: [4, 6, 5, 8], hands: [[dc(1, 9), dc(0, 11), dc(0, 12), dc(0, 13)], [], [], []], pile: [dc(3, 4), dc(2, 10), dc(0, 5)], stock: 38,
+      melds: [[run(1, 3, 8), [dc(0, 8), dc(2, 8), dc(3, 8)]], [[...run(3, 9, 13), dc(3, 8, 1), 52], [dc(0, 6), dc(2, 6), dc(1, 6, 1)]]] });
+    await dWait(1500); await dTap('card:' + dc(1, 9)); await dTap('to:' + dMeld(dc(1, 5))); dHide(); await dWait(1700); }],
+  ['Guardare meglio', 'Tocchi un gioco, tuo o loro, e lo vedi in grande con i suoi punti.', async () => { await dTap('to:' + dMeld(dc(1, 5))); dHide(); await dWait(2600); modal = ''; drawModal(); }],
+  ['Il pozzetto', 'Finite le carte, prendi il pozzetto da undici e continui a giocare.', async () => {
+    for (const r of [11, 12, 13]) await dTap('card:' + dc(0, r)); await dTap('meld'); dHide(); await dWait(900); }],
+  ...(TEMA.azioni.stile ? [['Due stili', 'La grafica cambia con un tocco, anche a partita iniziata.', async () => {
+    const s = +window.stile; A.stile(3 - s); await dWait(3000); A.stile(s); }]] : []),
+  ['La chiusura', 'Pozzetto preso e almeno un burraco: attacchi, scarti l’ultima carta e chiudi.', async () => {
+    dScena({ drawn: true, scores: [380, 295], len: [2, 4, 3, 5], hands: [[dc(1, 10), dc(3, 5)], [], [], []], pile: [dc(3, 4)], stock: 16, poz: [true, true],
+      melds: [[run(1, 3, 9), [dc(0, 8), dc(2, 8), dc(3, 8)], run(0, 11, 13)], [[...run(3, 9, 13), dc(3, 8, 1), 52], [dc(0, 6), dc(2, 6), dc(1, 6, 1)]]] });
+    await dWait(1000); await dTap('card:' + dc(1, 10)); await dTap('to:' + dMeld(dc(1, 5))); await dTap('card:' + dc(3, 5)); await dTap('discard'); dHide(); }],
+  ['I punti', 'Il conto è automatico: carte, burrachi, chiusura e monete vinte. E si può chiedere la rivincita.', async () => { await dWait(1500); }]
+];
+function demoDraw() {
+  const e = $('demo'); if (!e || !D) return;
+  const p = PASSI[D.i], h = D.fine
+    ? '<p><b>Fine della demo</b><br>Ora tocca a voi.</p><div class="dr"><button class="btn blue" data-a="demo">Rivedi</button><button class="btn mag" data-a="dEsci">Gioca</button></div>'
+    : `<p><b>${p[0]}</b><br>${p[1]}</p><div class="dr"><small>${D.i + 1} di ${PASSI.length}</small><button class="btn blue" data-a="dEsci">Esci</button><button class="btn blue" data-a="dPausa">${D.pausa ? 'Riprendi' : 'Pausa'}</button><button class="btn" data-a="dAvanti">Avanti</button></div>`;
+  $('demoBox').innerHTML = h;
+}
+async function demoStart() {
+  demoStop(); exit(false); solo = true; people = {}; chatLog = [];
+  const d = D = { i: 0, pausa: false, salta: false, fine: false };
+  document.documentElement.classList.add('conDemo');
+  const e = document.createElement('div'); e.id = 'demo'; e.innerHTML = '<div id="dito"></div><div id="demoBox" class="gold" role="status"></div>'; document.body.append(e);
+  try {
+    for (; d.i < PASSI.length; d.i++) { d.salta = false; demoDraw(); await dWait(800); await PASSI[d.i][2](); await dWait(1800); }
+    d.i--; d.fine = true; d.pausa = false; demoDraw();
+  } catch (x) { if (x !== 'stop') { console.error(x); if (D === d) exit(false); } }
+}
+function demoStop() { D = null; $('demo')?.remove(); document.documentElement.classList.remove('conDemo'); }
 
 // ---------- disegno ----------
 const RK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], SN = ['picche', 'cuori', 'quadri', 'fiori', ''];
@@ -254,7 +343,7 @@ function drawMenu() {
     h = hero() + `<div class="gold">${nameBox()}<div class="coin T" style="font-size:22px;justify-content:center">${me.coins.toLocaleString('it-IT')}</div>
       <button class="btn mag wide" data-a="create">Crea una stanza</button>
       <div class="row"><input id="codeIn" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Codice" aria-label="Codice stanza"><button class="btn" data-a="join">Entra</button></div><p class="note" id="toast" role="status"></p></div>
-      <div class="box"><p class="note">Prova da solo contro il computer</p><div class="row"><button class="btn blue" data-a="solo:2">In 2</button><button class="btn blue" data-a="solo:4">In 4 a coppie</button></div></div>
+      ${TEMA.demo ? '<button class="btn wide" data-a="demo">Guarda la demo</button>' : ''}<div class="box"><p class="note">Prova da solo contro il computer</p><div class="row"><button class="btn blue" data-a="solo:2">In 2</button><button class="btn blue" data-a="solo:4">In 4 a coppie</button></div></div>
       <p class="note">Le monete sono finte: servono solo a tenere il conto tra voi.</p>${TEMA.piede()}`;
   } else if (!S) {
     h = hero() + `<div class="gold"><p class="note">Stanza</p><div class="big">${code}</div>${me.name ? `<p class="note">${Date.now() - waited > 9000 && online() ? 'Non trovo questa stanza. Controlla il codice o chiedi a chi l’ha creata di riaprire il link.' : 'Cerco la stanza…'}</p>` : nameBox() + '<button class="btn mag wide" data-a="come">Entra</button>'}<button class="btn blue wide" data-a="leave">Torna all’inizio</button></div>`;
@@ -301,7 +390,7 @@ function drawTable() {
   $('top').innerHTML = `<button class="icon" data-a="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` +
     [...Array(N - 1)].map((_, k) => { const j = (i + k + 1) % N, p = S.players[j];
       return `<div class="pl ${S.turn === j && S.phase === 'play' ? 'on' : ''}" id="pl${j}">${N === 2 ? av(p, j) : ''}<span>${esc(p.name)}<small>${p.auto ? 'al computer' : N === 4 ? (B.team(j) === t ? 'con te' : 'contro') : ''}</small></span><div class="c back"><i>${S.hands[j].length}</i></div></div>`; }).join('') +
-    (solo ? '' : `<button class="icon" data-a="chat" aria-label="Messaggi"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button>`);
+    (solo && !D ? '' : `<button class="icon" data-a="chat" aria-label="Messaggi"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button>`);
   const dr = my && !S.drawn;
   $('stock').innerHTML = `<i>${S.stock.length}</i>`; $('stock').className = 'c back' + (dr ? ' glow' : '');
   const pw = innerHeight <= 660 ? 41 : 49, PW = $('pile').clientWidth - 12, P = S.pile;
