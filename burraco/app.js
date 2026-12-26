@@ -2,7 +2,7 @@
 {
 // le varianti grafiche (es. /bl/) definiscono window.TEMA prima di caricare questo file
 // colori del tavolo: ognuno sceglie il suo, resta su quel dispositivo
-const COLORI = { verde: ['Verde', '#3aa531', '#1c4a73'], blu: ['Blu', '#2468b3', '#123a68'], magenta: ['Magenta', '#c91783', '#56093a'], rosso: ['Rosso', '#b92b2b', '#5c1212'], notte: ['Notte', '#2b303e', '#14171f'] };
+const COLORI = { verde: ['Verde', '#3aa531', '#1c4a73'], blu: ['Blu', '#2468b3', '#123a68'], magenta: ['Magenta', '#c91783', '#56093a'], viola: ['Viola', '#6d35c4', '#2c1259'], rosso: ['Rosso', '#b92b2b', '#5c1212'], notte: ['Notte', '#2b303e', '#14171f'] };
 let colore = 'verde';
 const usaColore = c => {
   colore = COLORI[c] ? c : 'verde'; document.documentElement.dataset.colore = colore;
