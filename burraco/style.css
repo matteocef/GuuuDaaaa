@@ -86,7 +86,10 @@ input{height:50px;border-radius:12px;border:0;background:#fff;color:#1b2350;padd
 .m .c:not(.end) .p,.m .c.cut .p{display:none}
 .bur{padding:0 3px 3px;background:var(--f);box-shadow:0 2px 5px #0007}
 .bur .c{border-radius:4px}.bur .c.end{border-radius:4px 4px 6px 6px}
-.cap{display:block;text-align:center;font:400 16px/21px "Lilita One",Nunito;height:21px}
+.cap{display:block;text-align:center;font:400 14px/18px "Lilita One",Nunito;height:18px}
+.pila{flex:none;display:flex;flex-direction:column;gap:5px}
+#top .pl{gap:4px;padding:5px 6px}#top .icon{width:40px}.pl.conrobo span:not(.av){font-size:13px}.pl .robo{width:14px;height:14px;margin-right:2px;vertical-align:-2px}
+.robo{width:17px;height:17px;fill:currentColor;fill-rule:evenodd;vertical-align:-3px;margin-right:3px}
 .b200{--f:linear-gradient(#ffe27a,#f0a500);color:#4a2c00}.b150{--f:linear-gradient(#fff,#aebaca);color:#26304a}.b100{--f:linear-gradient(#eda877,#a9571f);color:#fff}
 .look{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;--w:56px}
 .m.new .c{animation:nw 1.6s}@keyframes nw{0%,50%{background:#ffe88a}}
@@ -175,6 +178,10 @@ html.s2 .giornale{--mag:#d92f35}
 [data-colore=magenta] .hr .c.sel{box-shadow:0 0 0 3px var(--gold),0 0 0 5px #5f083d}
 /* avviso di trasloco */
 .avviso{display:block;background:#fff3c4;color:#3a2a00;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.35;text-align:center}.avviso b{font-weight:900}.avviso a{color:#a3005a;font-weight:900}
+#pesche{position:fixed;inset:0;z-index:35;pointer-events:none;overflow:hidden}
+#pesche i{position:absolute;top:-100px;margin-left:-30px;animation:pe 3s cubic-bezier(.4,.1,.8,.9) both}#pesche svg{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 3px #0005)}
+@keyframes pe{to{transform:translateY(calc(100vh + 210px)) rotate(var(--g))}}
+@media(prefers-reduced-motion:reduce){#pesche i{top:var(--y);animation:none!important}}
 /* demo */
 #demo{position:fixed;inset:0;z-index:40}
 #demoBox{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:auto;height:142px;padding:12px 14px;gap:6px;align-content:space-between}

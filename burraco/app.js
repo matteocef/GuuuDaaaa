@@ -358,6 +358,7 @@ function card(c, cls = '', act = '') {
   const s = B.suit(c), j = B.isJ(c), T = act ? 'button' : 'div';
   return `<${T} class="c ${j ? 'j' : s === 1 || s === 2 ? 'r' : ''} ${cls}" ${act ? `data-a="${act}" aria-pressed="${sel.has(c)}"` : ''} aria-label="${nameC(c)}">${j ? sv(4, 'k') : `<b>${RK[B.rank(c)]}</b>${sv(s, 's')}`}${sv(s, 'p')}</${T}>`;
 }
+const ROBO = '<svg class="robo" viewBox="0 0 24 24" role="img" aria-label="Computer:"><path d="M12 1.500a1.800 1.800 0 0 1 1 3.300V7h4.500A3.500 3.500 0 0 1 21 10.500v7a3.500 3.500 0 0 1-3.500 3.500h-11A3.500 3.500 0 0 1 3 17.500v-7A3.500 3.500 0 0 1 6.500 7H11V4.800a1.800 1.800 0 0 1 1-3.300zM8.500 11a1.900 1.900 0 1 0 0 3.800 1.900 1.900 0 0 0 0-3.800zm7 0a1.900 1.900 0 1 0 0 3.800 1.900 1.900 0 0 0 0-3.800zM8.500 17v1.500h7V17zM0 12h2v5H0zM22 12h2v5h-2z"/></svg>';
 const COL = TEMA.colori;
 const av = (p, i) => `<span class="av" style="background:${COL[i % 4]}">${esc((p.name || '?')[0].toUpperCase())}</span>`;
 const seg = (a, opts, cur, dis) => `<div class="seg">${opts.map(([v, t]) => `<button data-a="${a}:${v}" class="${v === cur ? 'on' : ''}" ${dis ? 'disabled' : ''}>${t}</button>`).join('')}</div>`;
@@ -378,7 +379,7 @@ function drawMenu() {
   } else {
     const H = isHost(), N = S.players.length, i = seat(), o = S.opts, full = S.players.every(Boolean);
     const st = k => { const p = S.players[k];
-      return p ? `<button class="seat ${pick === k ? 'sel' : ''}" data-a="seat:${k}" ${H ? '' : 'disabled'}>${av(p, k)}<span>${esc(p.name)}<small>${p.id === me.id ? 'tu' : p.bot ? 'computer' : `<i class="coin" style="font-style:normal">${p.coins}</i>`}</small></span></button>`
+      return p ? `<button class="seat ${pick === k ? 'sel' : ''}" data-a="seat:${k}" ${H ? '' : 'disabled'}>${av(p, k)}<span>${p.bot ? ROBO : ''}${esc(p.name)}<small>${p.id === me.id ? 'tu' : p.bot ? 'computer' : `<i class="coin" style="font-style:normal">${p.coins}</i>`}</small></span></button>`
         : `<button class="seat free" data-a="seat:${k}" ${H ? '' : 'disabled'}>${H ? pick !== null ? 'Sposta qui' : '+ Computer' : 'Posto libero'}</button>`; };
     const tm = t => `<div class="team"><span>${N === 4 ? 'Coppia ' + (t ? 'B' : 'A') : t ? 'Sfidante' : 'Giocatore'}</span>${[...Array(N / 2)].map((_, k) => st(t + 2 * k)).join('')}</div>`;
     h = (i < 0 ? me.name ? `<div class="box"><p class="note">${full ? 'Il tavolo è pieno.' : 'Aspetto che chi ha creato la stanza ti faccia sedere. Deve avere la pagina aperta.'}</p></div>` : `<div class="gold"><h2 style="text-align:center;font-size:28px">Siediti al tavolo</h2>${nameBox()}<button class="btn mag wide" data-a="come">Entra</button></div>` : '') + `<div class="gold"><p class="note">Codice stanza</p><div class="big">${code}</div><div class="row"><button class="btn mag" data-a="share">Invita</button><button class="btn blue" data-a="copy">Copia link</button></div><p class="note" id="toast" role="status">Manda il link: chi lo apre si siede da solo.</p></div>
@@ -419,7 +420,7 @@ function drawTable() {
   // avversari in ordine di gioco
   $('top').innerHTML = `<button class="icon" data-a="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` +
     [...Array(N - 1)].map((_, k) => { const j = (i + k + 1) % N, p = S.players[j];
-      return `<div class="pl ${S.turn === j && S.phase === 'play' ? 'on' : ''}" id="pl${j}">${N === 2 ? av(p, j) : ''}<span>${esc(p.name)}<small>${p.auto ? 'al computer' : N === 4 ? (B.team(j) === t ? 'con te' : 'contro') : ''}</small></span><div class="c back"><i>${S.hands[j].length}</i></div></div>`; }).join('') +
+      return `<div class="pl ${auto(p) ? 'conrobo' : ''} ${S.turn === j && S.phase === 'play' ? 'on' : ''}" id="pl${j}">${N === 2 ? av(p, j) : ''}<span>${auto(p) ? ROBO : ''}${esc(p.name)}<small>${p.auto ? 'computer' : N === 4 ? (B.team(j) === t ? 'con te' : 'contro') : ''}</small></span><div class="c back"><i>${S.hands[j].length}</i></div></div>`; }).join('') +
     (solo && !D ? '' : `<button class="icon" data-a="chat" aria-label="Messaggi"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button>`);
   const dr = my && !S.drawn;
   $('stock').innerHTML = `<i>${S.stock.length}</i>`; $('stock').className = 'c back' + (dr ? ' glow' : '');
@@ -451,12 +452,22 @@ function drawTable() {
   const zone = (id, tt, lab) => {
     const z = $(id), ms = S.melds[tt], box = z.lastElementChild, sc = box.scrollLeft;
     z.firstElementChild.innerHTML = `<span>${lab}</span><b>${S.scores[tt]}</b><span class="pz">${S.pozTaken[tt] ? 'Pozzetto preso' : 'Pozzetto da prendere'}</span>`;
-    const W = box.clientWidth - 2, H = box.clientHeight - 6, CAP = 24; // CAP: targhetta e cornice del burraco
-    // un burraco troppo lungo si divide in due colonne invece di schiacciarsi
-    const L2 = ms.map(m => { const n = m.cards.length, hh = H - (n > 6 ? CAP : 0); return { m, n, hh, cols: n > 6 && hh / n < 16.5 ? 2 : 1 }; });
-    const units = L2.reduce((s, x) => s + x.cols, 0), extra = L2.reduce((s, x) => s + (x.n > 6 ? 6 : 0), 0);
-    const w = Math.max(37, Math.min(innerWidth > 700 ? 58 : 48, (W - extra - 5 * (ms.length - 1)) / Math.max(1, units), H / 1.8)), ch = w * 1.42;
-    box.innerHTML = L2.map(({ m, n, hh, cols }) => {
+    const W = box.clientWidth - 2, H = box.clientHeight - 6, CAP = 21; // CAP: targhetta e cornice del burraco
+    // una colonna sola finché i numeri si leggono; solo i burrachi lunghissimi si dividono in due colonne strette
+    const L2 = ms.map(m => { const n = m.cards.length, hh = H - (n > 6 ? CAP : 0); return { m, n, hh, cols: n > 6 && hh / n < 10.5 ? 2 : 1 }; });
+    // se le colonne non ci stanno, i giochi corti si impilano a due o a tre invece di uscire dallo schermo
+    const lunghi = L2.filter(x => x.n > 4), corti = L2.filter(x => x.n <= 4), PAUSA = 5;
+    const extra = lunghi.reduce((s, x) => s + (x.n > 6 ? 6 : 0), 0), spazio = lunghi.reduce((s, x) => s + (x.cols === 2 ? 1.5 : 1), 0);
+    let pila = 1, w = 0;
+    for (; pila <= 3; pila++) {
+      const c = Math.ceil(corti.length / pila);
+      w = (W - extra - PAUSA * (lunghi.length + c - 1)) / Math.max(1, spazio + c);
+      if (w >= 37 || pila === 3) break;
+    }
+    w = Math.max(26, Math.min(innerWidth > 700 ? 58 : 48, w, H / 1.8));
+    const ch = w * 1.42;
+    if (pila > 1) corti.forEach(x => { x.hh = (H - PAUSA * (pila - 1)) / pila; });
+    const gioco = ({ m, n, hh, cols }) => {
       const b = B.burraco(m.cards), o = B.arrange(m.cards).type === 'seq' ? [...m.cards].reverse() : m.cards;
       const q = Math.ceil(n / cols), full = (hh - ch) / Math.max(1, q - 1);
       // finché c'è posto l'ultima carta è intera, poi si accorcia lei e non le altre
@@ -464,8 +475,14 @@ function drawTable() {
       const col = x => `<span class="col">${x.map((c, k) => card(c, k === x.length - 1 ? 'end' + (last < w ? ' cut' : '') : '')).join('')}</span>`;
       const ok = my && tt === t && S.drawn && sel.size && B.arrange([...m.cards, ...sel]);
       const cls = `m ${b ? 'bur b' + b : ''} ${L.t === 'meld' && L.meld === m.id && B.team(L.by) === tt ? 'new' : ''} ${ok ? 'ok' : ''}`;
-      return `<button class="${cls}" style="--w:${w}px;--st:${st}px;--last:${last}px" data-a="${tt === t ? 'to' : 'look'}:${m.id}" aria-label="${b ? 'Burraco ' + BN[b] + ': ' : ''}${m.cards.map(nameC).join(', ')}">${b ? `<span class="cap">${b}</span>` : ''}<span class="cols">${cols === 1 ? col(o) : col(o.slice(0, q)) + col(o.slice(q))}</span></button>`;
-    }).join('');
+      return `<button class="${cls}" style="--w:${cols === 2 ? w * .75 : w}px;--st:${st}px;--last:${last}px" data-a="${tt === t ? 'to' : 'look'}:${m.id}" aria-label="${b ? 'Burraco ' + BN[b] + ': ' : ''}${m.cards.map(nameC).join(', ')}">${b ? `<span class="cap">${b}</span>` : ''}<span class="cols">${cols === 1 ? col(o) : col(o.slice(0, q)) + col(o.slice(q))}</span></button>`;
+    };
+    if (pila === 1) box.innerHTML = L2.map(gioco).join('');
+    else {
+      let h = lunghi.map(gioco).join('');
+      for (let q = 0; q < corti.length; q += pila) h += `<div class="pila">${corti.slice(q, q + pila).map(gioco).join('')}</div>`;
+      box.innerHTML = h;
+    }
     box.scrollLeft = sc;
   };
   zone('theirs', 1 - t, N === 2 ? esc(S.players[1 - i].name) : 'Loro'); zone('mine', t, N === 2 ? 'Tu' : 'Noi');
@@ -504,6 +521,16 @@ function drawModal() {
   if (old && $('nameIn')) $('nameIn').value = old;
   const ci = $('chatIn'), lg = M.querySelector('.log'); if (ci && oc) { ci.value = ov; if (of) ci.focus(); } if (lg) lg.scrollTop = 1e6;
 }
+// chi scrive PESCA in maiuscolo in chat fa piovere pesche su tutti gli schermi
+let peT;
+const PESCA = '<svg viewBox="0 0 40 40"><path d="M20 10C10 5 3 13 3 22c0 9 8 16 17 16s17-7 17-16c0-9-7-17-17-12z" fill="#ff9a5c"/><path d="M20 10c10-5 17 3 17 12 0 9-8 16-17 16 7-7 7-20 0-28z" fill="#ff6f6f"/><path d="M20 10c-4 9-4 19 0 27" fill="none" stroke="#d9534f" stroke-width="1.600" stroke-linecap="round"/><path d="M20 10c1-6 7-9 14-8-1 6-7 10-14 8z" fill="#4caf3f"/><path d="M20 11c0-3-.5-6-2-8" fill="none" stroke="#7a4a21" stroke-width="2" stroke-linecap="round"/><ellipse cx="11" cy="19" rx="3" ry="5" fill="#ffd0a0" opacity=".7" transform="rotate(20 11 19)"/></svg>';
+function pesche() {
+  $('pesche')?.remove(); clearTimeout(peT);
+  const e = document.createElement('div'), r = (a, b) => a + Math.random() * (b - a); e.id = 'pesche'; e.setAttribute('aria-hidden', 'true');
+  const n = innerWidth > 700 ? 90 : 56;
+  e.innerHTML = Array.from({ length: n }, (_, i) => `<i style="left:${((i + Math.random()) / n * 700 % 100).toFixed(1)}%;width:${r(34, 84).toFixed(0)}px;--g:${r(-260, 260).toFixed(0)}deg;--y:${r(5, 90).toFixed(0)}vh;animation-delay:${r(0, 2.4).toFixed(2)}s;animation-duration:${r(2.2, 3.8).toFixed(2)}s">${PESCA}</i>`).join('');
+  document.body.append(e); peT = setTimeout(() => e.remove(), 6400);
+}
 let bSeen = new Set(), chatLog = [];
 document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'chatIn') A.write(); if (e.target.id === 'codeIn') A.join(); });
 function bubble(d) {
@@ -517,6 +544,7 @@ function bubble(d) {
   if (bSeen.has(d.n)) return; bSeen.add(d.n);
   const m = typeof d.m === 'string' ? d.m.slice(0, 120) : PHR[d.i]; if (!m) return;
   const j = S.players.findIndex(p => p && p.id === d.id); if (j < 0) return;
+  if (/(^|[^A-ZÀ-Ú])PESCA([^A-ZÀ-Ú]|$)/.test(m)) pesche();
   chatLog = [...chatLog, { who: S.players[j].name, m, n: d.n }].slice(-30); if (S.phase === 'lobby') { draw(); return; } if (modal === 'chat') { drawModal(); return; }
   const e = document.createElement('div'); e.className = 'say'; e.textContent = m;
   const at = j === seat() ? $('msg') : $('pl' + j); if (!at) return;
