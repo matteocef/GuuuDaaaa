@@ -131,6 +131,7 @@ function take(n) {
   const old = S; S = n; seenAt = Date.now(); clockStart(n);
   if (!solo) LS.set('stanza', { code, S, at: Date.now() });
   if (n.phase !== 'handEnd' && n.phase !== 'matchEnd') hideResult = false;
+  if (old && old.phase === 'lobby' && n.phase === 'play' && modal === 'chat') modal = ''; // si comincia: via la chat, ecco il tavolo
   const i = seat();
   if (i >= 0) {
     const c = n.players[i].coins;
@@ -160,7 +161,10 @@ function seatPeople() {
     const f = n.players.indexOf(null);
     if (f >= 0) { n.players[f] = { id: d.id, name, coins }; ch = true; }
   }
+  const nuovi = n.players.some(p => p && !p.bot && !S.players.some(q => q && q.id === p.id));
   if (ch) commit(n);
+  // chi arriva dopo legge anche i messaggi già scritti
+  if (nuovi && chatLog.length) setTimeout(() => send('e', { log: chatLog }), 900);
 }
 
 // ---------- computer ----------
@@ -380,6 +384,7 @@ function drawMenu() {
     h = (i < 0 ? me.name ? `<div class="box"><p class="note">${full ? 'Il tavolo è pieno.' : 'Aspetto che chi ha creato la stanza ti faccia sedere. Deve avere la pagina aperta.'}</p></div>` : `<div class="gold"><h2 style="text-align:center;font-size:28px">Siediti al tavolo</h2>${nameBox()}<button class="btn mag wide" data-a="come">Entra</button></div>` : '') + `<div class="gold"><p class="note">Codice stanza</p><div class="big">${code}</div><div class="row"><button class="btn mag" data-a="share">Invita</button><button class="btn blue" data-a="copy">Copia link</button></div><p class="note" id="toast" role="status">Manda il link: chi lo apre si siede da solo.</p></div>
       <div class="box"><div class="seats">${tm(0)}${tm(1)}</div>
       ${pick !== null && S.players[pick] ? `<p class="note">Tocca un altro posto per scambiarli${S.players[pick].id !== me.id ? ', oppure' : ''}</p>${S.players[pick].id !== me.id ? `<button class="btn blue wide" data-a="kick">Togli ${esc(S.players[pick].name)}</button>` : ''}` : H && N === 4 ? '<p class="note">Tocca due posti per cambiare le coppie.</p>' : ''}</div>
+      ${i >= 0 && !D ? `<div class="box attesa"><div class="f">Chat mentre aspettate</div>${chatLog.length ? `<div class="log">${chatLog.slice(-4).map(x => `<p><b>${esc(x.who)}</b> ${esc(x.m)}</p>`).join('')}</div>` : ''}<button class="btn blue wide" data-a="chat">${chatLog.length ? 'Rispondi' : 'Scrivi un messaggio'}</button></div>` : ''}
       <div class="box"><div class="f">Giocatori${seg('n', [[2, '2'], [4, '4 a coppie']], N, !H)}</div><div class="f">Si arriva a${seg('target', [[0, '1 mano'], [505, '505'], [1005, '1005'], [2005, '2005']], o.target, !H)}</div>
       <div class="fisso"><span>Tempo per turno</span><b>${dire(o.time)}</b></div>
       <div class="f">Puntata a testa${seg('stake', [[0, 'Niente'], [50, '50'], [100, '100'], [250, '250']], o.stake, !H)}</div></div>
@@ -502,10 +507,17 @@ function drawModal() {
 let bSeen = new Set(), chatLog = [];
 document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'chatIn') A.write(); if (e.target.id === 'codeIn') A.join(); });
 function bubble(d) {
-  if (!S || !d || bSeen.has(d.n)) return; bSeen.add(d.n);
+  if (!S || !d) return;
+  if (Array.isArray(d.log)) {
+    const l = d.log.slice(-30).filter(x => x && typeof x.m === 'string' && typeof x.who === 'string' && !bSeen.has(x.n));
+    l.forEach(x => bSeen.add(x.n));
+    if (l.length) { chatLog = [...l.map(x => ({ who: x.who.slice(0, 14), m: x.m.slice(0, 120), n: x.n })), ...chatLog].slice(-30); draw(); }
+    return;
+  }
+  if (bSeen.has(d.n)) return; bSeen.add(d.n);
   const m = typeof d.m === 'string' ? d.m.slice(0, 120) : PHR[d.i]; if (!m) return;
-  const j = S.players.findIndex(p => p && p.id === d.id); if (j < 0 || S.phase === 'lobby') return;
-  chatLog = [...chatLog, { who: S.players[j].name, m }].slice(-30); if (modal === 'chat') { drawModal(); return; }
+  const j = S.players.findIndex(p => p && p.id === d.id); if (j < 0) return;
+  chatLog = [...chatLog, { who: S.players[j].name, m, n: d.n }].slice(-30); if (S.phase === 'lobby') { draw(); return; } if (modal === 'chat') { drawModal(); return; }
   const e = document.createElement('div'); e.className = 'say'; e.textContent = m;
   const at = j === seat() ? $('msg') : $('pl' + j); if (!at) return;
   // resta visibile anche quando il tavolo si ridisegna
