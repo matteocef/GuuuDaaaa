@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#1d3c6d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="icona.png"><link rel="apple-touch-icon" href="icona.png">
-<link rel="stylesheet" href="../burraco/style.css?v=7">
+<link rel="stylesheet" href="../burraco/style.css?v=8">
 <style id="porta">
 @font-face{font-family:Manifesto;src:url(bowlby.woff2) format("woff2");font-display:swap}
 body{background:#1d3c6d;color:#142c54}
@@ -43,7 +43,7 @@ async function apri(raw) {
   $('porta').remove(); const st = document.createElement('style'); st.textContent = d.css; document.head.append(st);
   $('in').remove(); document.body.insertAdjacentHTML('beforeend', d.html);
   testo(d.prima); testo(d.tema);
-  await file('../burraco/mqtt.min.js?v=1'); await file('../burraco/engine.js?v=2'); await file('../burraco/app.js?v=7');
+  await file('../burraco/mqtt.min.js?v=1'); await file('../burraco/engine.js?v=2'); await file('../burraco/app.js?v=8');
 }
 $('in').querySelector('form').addEventListener('submit', async e => {
   e.preventDefault(); const v = $('cod').value.trim().toUpperCase(); if (!v) return $('cod').focus();

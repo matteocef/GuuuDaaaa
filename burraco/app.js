@@ -1,10 +1,20 @@
 'use strict';
 {
 // le varianti grafiche (es. /bl/) definiscono window.TEMA prima di caricare questo file
-const TEMA = { piede: () => '', azioni: {}, nome: 'Burraco tra amici', salva: 'burraco-', colori: ['#e5118f', '#2b7de0', '#f08a00', '#7a3fd0'], ...window.TEMA };
+// colori del tavolo: ognuno sceglie il suo, resta su quel dispositivo
+const COLORI = { verde: ['Verde', '#3aa531', '#1c4a73'], blu: ['Blu', '#2468b3', '#123a68'], magenta: ['Magenta', '#c91783', '#56093a'], rosso: ['Rosso', '#b92b2b', '#5c1212'], notte: ['Notte', '#2b303e', '#14171f'] };
+let colore = 'verde';
+const usaColore = c => {
+  colore = COLORI[c] ? c : 'verde'; document.documentElement.dataset.colore = colore;
+  document.querySelector('meta[name=theme-color]').content = COLORI[colore][2]; LS.set('colore', colore);
+};
+const TEMA = {
+  piede: () => `<div class="box colori"><div class="f">Colore del tavolo<div class="tinte">${Object.entries(COLORI).map(([k, c]) => `<button data-a="colore:${k}" class="${k === colore ? 'on' : ''}" aria-pressed="${k === colore}"><i style="background:${c[1]}"></i>${c[0]}</button>`).join('')}</div></div></div>`,
+  azioni: { colore(c) { usaColore(c); draw(); } }, nome: 'Burraco tra amici', salva: 'burraco-', colori: ['#e5118f', '#2b7de0', '#f08a00', '#7a3fd0'], ...window.TEMA };
 const B = Burraco, $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(TEMA.salva + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(TEMA.salva + k, JSON.stringify(v)); } catch {} } };
+if (!window.TEMA) usaColore(LS.get('colore', 'verde'));
 const rid = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => ABC[x % ABC.length]).join('');
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let me = LS.get('io', null);
