@@ -119,6 +119,14 @@ input{height:50px;border-radius:12px;border:0;background:#fff;color:#1b2350;padd
 .hr .c.got:not(.sel){box-shadow:0 0 0 3px var(--gold),0 2px 3px #0005}
 .say{position:absolute;top:calc(100% + 5px);left:10px;z-index:9;background:#fff;color:#1b2350;border-radius:12px;padding:7px 11px;font-size:15px;box-shadow:0 4px 12px #0007;width:max-content;max-width:240px;overflow-wrap:anywhere;animation:pop .2s}@keyframes pop{from{transform:scale(.5)}}
 #mySay{top:auto;bottom:calc(100% + 6px)}
+.icon.ordine{width:84px;display:flex;align-items:stretch;padding:4px;gap:2px}
+.ordine i{flex:1;border-radius:8px;display:flex;flex-wrap:wrap;place-content:center;gap:2px 3px;opacity:.6;font-style:normal}
+.ordine i.on{background:#fff;opacity:1;color:#26235f}
+#bar .ordine svg{width:13px;height:13px;fill:currentColor;stroke:none}.ordine .on .ro{color:#e0234e}
+.ordine b{font:400 14px/1 "Lilita One",Nunito}.ordine i:last-child{gap:1px;align-items:center}
+#bar .btn{min-width:0}
+html.s1 .ordine i.on,html.s2 .ordine i.on{background:#ffc62c}html.s2 .ordine i{border-radius:16px}
+#top .pl .av{margin:0 5px 0 3px}
 /* finestre */
 .log{max-height:28vh;overflow:auto;background:#0b2440;border-radius:12px;padding:8px 12px;font-size:15px;-webkit-user-select:text;user-select:text}.log p{margin:3px 0;overflow-wrap:anywhere}.log b{color:var(--gold)}
 .ov{position:fixed;inset:0;z-index:20;background:#04182bcc;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));overflow:auto}

@@ -420,8 +420,7 @@ function drawTable() {
   // avversari in ordine di gioco
   $('top').innerHTML = `<button class="icon" data-a="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>` +
     [...Array(N - 1)].map((_, k) => { const j = (i + k + 1) % N, p = S.players[j];
-      return `<div class="pl ${auto(p) ? 'conrobo' : ''} ${S.turn === j && S.phase === 'play' ? 'on' : ''}" id="pl${j}">${N === 2 ? av(p, j) : ''}<span>${auto(p) ? ROBO : ''}${esc(p.name)}<small>${p.auto ? 'computer' : N === 4 ? (B.team(j) === t ? 'con te' : 'contro') : ''}</small></span><div class="c back"><i>${S.hands[j].length}</i></div></div>`; }).join('') +
-    (solo && !D ? '' : `<button class="icon" data-a="chat" aria-label="Messaggi"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button>`);
+      return `<div class="pl ${auto(p) ? 'conrobo' : ''} ${S.turn === j && S.phase === 'play' ? 'on' : ''}" id="pl${j}">${N === 2 ? av(p, j) : ''}<span>${auto(p) ? ROBO : ''}${esc(p.name)}<small>${p.auto ? 'computer' : N === 4 ? (B.team(j) === t ? 'con te' : 'contro') : ''}</small></span><div class="c back"><i>${S.hands[j].length}</i></div></div>`; }).join('');
   const dr = my && !S.drawn;
   $('stock').innerHTML = `<i>${S.stock.length}</i>`; $('stock').className = 'c back' + (dr ? ' glow' : '');
   const pw = innerHeight <= 660 ? 41 : 49, PW = $('pile').clientWidth - 12, P = S.pile;
@@ -431,10 +430,11 @@ function drawTable() {
   $('msg').textContent = describe(i); $('msg').className = err ? 'err' : '';
   // comandi
   const slow = S.phase === 'play' && !solo && !S.opts.time && S.turn !== i && !auto(S.players[S.turn]) && Date.now() - seenAt > 60000;
-  $('bar').innerHTML = S.players[i].auto ? '<button class="btn mag" data-a="back">Torno a giocare io</button>'
+  $('bar').innerHTML = (S.players[i].auto ? '<button class="btn mag" data-a="back">Torno a giocare io</button>'
     : S.phase !== 'play' ? '<button class="btn mag" data-a="see">Mostra i punti</button>'
-    : `<button class="icon" data-a="sort" aria-label="Ordina per ${sort === 'seme' ? 'numero' : 'seme'}" style="width:62px;font-size:13px">${sort === 'seme' ? 'Per<br>numero' : 'Per<br>seme'}</button>` + (slow ? `<button class="btn blue" data-a="sub" style="font-size:16px">Fai giocare il computer per ${esc(S.players[S.turn].name)}</button>`
-    : `<button class="btn" data-a="meld" ${my && S.drawn && sel.size >= 3 && B.arrange([...sel]) ? '' : 'disabled'}>Cala</button><button class="btn mag" data-a="discard" ${my && S.drawn && sel.size === 1 ? '' : 'disabled'}>Scarta</button>`);
+    : `<button class="icon ordine" data-a="sort" aria-label="Carte in ordine di ${sort}. Tocca per ordinarle per ${sort === 'seme' ? 'numero' : 'seme'}"><i class="${sort === 'seme' ? 'on' : ''}">${[0, 1, 2, 3].map(k => sv(k, k === 1 || k === 2 ? 'ro' : '')).join('')}</i><i class="${sort === 'seme' ? '' : 'on'}"><b>7</b><b>8</b><b>9</b></i></button>` + (slow ? `<button class="btn blue" data-a="sub" style="font-size:16px">Fai giocare il computer per ${esc(S.players[S.turn].name)}</button>`
+    : `<button class="btn" data-a="meld" ${my && S.drawn && sel.size >= 3 && B.arrange([...sel]) ? '' : 'disabled'}>Cala</button><button class="btn mag" data-a="discard" ${my && S.drawn && sel.size === 1 ? '' : 'disabled'}>Scarta</button>`))
+    + (solo && !D ? '' : `<button class="icon" data-a="chat" aria-label="Messaggi"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button>`);
   // mano
   got = new Set(L.by === i && L.got ? L.got : []);
   const r14 = c => B.rank(c) === 1 ? 14 : B.rank(c), wl = c => B.isJ(c) ? 2 : B.rank(c) === 2 ? 1 : 0;
