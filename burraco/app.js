@@ -169,6 +169,8 @@ function seatPeople() {
 
 // ---------- computer ----------
 let botT;
+// pausa prima della prossima mossa: il tempo di vedere cosa è appena successo
+const passo = l => !l ? 1500 : l.burraco || l.poz ? 2400 : l.t === 'pile' ? 1700 : l.t === 'meld' ? 1500 : l.t === 'stock' ? 1200 : 1500;
 function schedule() {
   clearTimeout(botT);
   if (D) return;
@@ -176,7 +178,7 @@ function schedule() {
   const hum = S.players.map((p, i) => auto(p) ? -1 : i).filter(i => i >= 0), r = hum.indexOf(seat());
   if (r < 0) return;
   const v = S.v;
-  botT = setTimeout(() => { if (S && S.v === v) commit(B.apply(S, S.turn, B.bot(S, S.turn))); }, 1000 + r * 5000);
+  botT = setTimeout(() => { if (S && S.v === v) commit(B.apply(S, S.turn, B.bot(S, S.turn))); }, passo(S.last) + r * 5000);
 }
 
 // ---------- azioni ----------
@@ -414,7 +416,7 @@ function describe(i) {
   if (p[i].auto) return 'Il computer sta giocando al posto tuo';
   return a + ' ' + (my ? S.drawn ? sel.size ? 'Cala, attacca a un gioco o scarta.' : 'Tocca le carte da calare o quella da scartare.' : 'Tocca a te: pesca o prendi gli scarti.' : `Tocca a ${p[t].name}.`);
 }
-let prevHand = [], got = new Set();
+let vistoV = 0, prevHand = [], got = new Set();
 function drawTable() {
   const i = seat(), N = S.players.length, t = B.team(i), my = S.turn === i && S.phase === 'play' && !S.players[i].auto, L = S.last || {};
   // avversari in ordine di gioco
@@ -426,7 +428,8 @@ function drawTable() {
   const pw = innerHeight <= 660 ? 41 : 49, PW = $('pile').clientWidth - 12, P = S.pile;
   $('pile').className = dr && P.length ? 'glow' : ''; 
   $('pile').style.setProperty('--ov', (P.length > 1 ? Math.min(-pw * .42, (PW - pw) / (P.length - 1) - pw) : 0) + 'px');
-  $('pile').innerHTML = P.length ? P.map(c => card(c)).join('') + (P.length > 1 ? `<small>${P.length}</small>` : '') : '<em>Nessuno scarto</em>';
+  $('pile').innerHTML = P.length ? P.map((c, k) => card(c, k === P.length - 1 && L.t === 'discard' && S.v !== vistoV ? 'ult' : '')).join('') + (P.length > 1 ? `<small>${P.length}</small>` : '') : '<em>Nessuno scarto</em>';
+  vistoV = S.v;
   $('msg').textContent = describe(i); $('msg').className = err ? 'err' : '';
   // comandi
   const slow = S.phase === 'play' && !solo && !S.opts.time && S.turn !== i && !auto(S.players[S.turn]) && Date.now() - seenAt > 60000;

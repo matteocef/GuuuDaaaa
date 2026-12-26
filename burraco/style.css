@@ -127,6 +127,8 @@ input{height:50px;border-radius:12px;border:0;background:#fff;color:#1b2350;padd
 #bar .btn{min-width:0}
 html.s1 .ordine i.on,html.s2 .ordine i.on{background:#ffc62c}html.s2 .ordine i{border-radius:16px}
 #top .pl .av{margin:0 5px 0 3px}
+/* la carta appena scartata si fa notare */
+#pile .ult{animation:ul .55s ease-out}@keyframes ul{0%{transform:translateY(-26px) scale(1.12);opacity:.2}60%{transform:none;opacity:1}100%{transform:none}}
 /* finestre */
 .log{max-height:28vh;overflow:auto;background:#0b2440;border-radius:12px;padding:8px 12px;font-size:15px;-webkit-user-select:text;user-select:text}.log p{margin:3px 0;overflow-wrap:anywhere}.log b{color:var(--gold)}
 .ov{position:fixed;inset:0;z-index:20;background:#04182bcc;display:grid;place-items:center;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));overflow:auto}
