@@ -133,7 +133,9 @@ function finish(st, closer) {
   st.result = { closer, teams: T };
   st.scores = st.scores.map((s, t) => s + T[t].total);
   const [a, b] = st.scores;
-  if (a !== b && (st.opts.target === 0 || Math.max(a, b) >= st.opts.target)) {
+  // traguardo: 0 = una mano, -3 = tre mani, altrimenti punti da raggiungere. In parità si gioca un'altra mano
+  const g = st.opts.target, arrivati = g > 0 ? Math.max(a, b) >= g : st.handNo >= (-g || 1);
+  if (a !== b && arrivati) {
     st.phase = 'matchEnd'; st.winner = a > b ? 0 : 1;
     st.players.forEach((p, i) => { p.coins = Math.max(0, p.coins + (team(i) === st.winner ? 1 : -1) * st.opts.stake); });
   } else st.phase = 'handEnd';
